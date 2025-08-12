@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mystery Project</title>
+<style>
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        height: 100vh;
+        margin: 0;
+        background-color: #282c34;
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+    button {
+        margin-top: 20px;
+        padding: 10px 20px;
+        font-size: 1.2em;
+        border: none;
+        background-color: #61dafb;
+        color: black;
+        cursor: pointer;
+        border-radius: 8px;
+    }
+    button:hover {
+        background-color: #4fb8db;
+    }
+    .output {
+        margin-top: 20px;
+        font-size: 1.5em;
+        color: #ffcc00;
+    }
+</style>
+</head>
+<body>
+
+<h1>Click the button to see something...</h1>
+<button onclick="doSomething()">Click Me</button>
+<div class="output" id="output"></div>
+
+<script>
+    const items = [
+        "You found a secret message! 🕵️‍♂️",
+        "Today is a lucky day 🍀",
+        "Beware of ducks 🦆",
+        "JavaScript loves you ❤️",
+        "You will eat pizza soon 🍕",
+        "Watch out for flying bananas 🍌",
+        "You just clicked a magical button ✨",
+        "Cats are secretly plotting against you 🐱",
+        "A penguin just thought about you 🐧",
+        "This button does absolutely nothing... or does it?"
+    ];
+
+    function doSomething() {
+        const randomItem = items[Math.floor(Math.random() * items.length)];
+        document.getElementById("output").textContent = randomItem;
+    }
+</script>
+
+</body>
+</html>

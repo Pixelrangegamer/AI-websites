@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calculator Chat Bot with Local Storage</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    background: #f0f0f0;
+    color: #222;
+    display: flex;
+    height: 100vh;
+    flex-direction: column;
+  }
+  header {
+    background: #007bff;
+    color: white;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header input {
+    font-size: 16px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: none;
+  }
+  #main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+  #folders {
+    width: 200px;
+    background: #fff;
+    border-right: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+  }
+  #folders h3 {
+    margin: 10px;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 5px;
+  }
+  #foldersList {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 10px;
+  }
+  #foldersList div {
+    padding: 6px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  #foldersList div.selected, #foldersList div:hover {
+    background: #007bff;
+    color: white;
+  }
+  #chatSection {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: white;
+  }
+  #searchBar {
+    padding: 10px;
+    border-bottom: 1px solid #ccc;
+  }
+  #searchBar input {
+    width: 100%;
+    padding: 8px;
+    font-size: 14px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+  }
+  #chatList {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+  .chatItem {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+    position: relative;
+    user-select: none;
+  }
+  .chatItem.selected {
+    background: #cce5ff;
+    border-color: #007bff;
+  }
+  .chatTitle {
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .chatText {
+    white-space: pre-wrap;
+  }
+  #chatControls {
+    padding: 10px;
+    border-top: 1px solid #ccc;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #chatControls button {
+    padding: 6px 12px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  #newChatInput {
+    flex: 1;
+    padding: 8px;
+    font-size: 16px;
+  }
+  #calculatorOutput {
+    margin-top: 6px;
+    font-family: monospace;
+    background: #f9f9f9;
+    padding: 8px;
+    border-radius: 4px;
+    min-height: 24px;
+    user-select: all;
+  }
+  #folderControls {
+    padding: 10px;
+    border-top: 1px solid #ccc;
+    display: flex;
+    gap: 6px;
+  }
+  #folderControls button {
+    flex: 1;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  Username: <input type="text" id="usernameInput" maxlength="20" />
+</header>
+
+<div id="main">
+  <section id="folders">
+    <h3>Folders</h3>
+    <div id="foldersList"></div>
+    <div id="folderControls">
+      <button id="addFolderBtn">Add Folder</button>
+      <button id="deleteFolderBtn">Delete Folder</button>
+    </div>
+  </section>
+
+  <section id="chatSection">
+    <div id="searchBar">
+      <input type="text" id="searchInput" placeholder="Search chats..." />
+    </div>
+    <div id="chatList"></div>
+    <div id="chatControls">
+      <input type="text" id="newChatInput" placeholder="Type message or calculation..." />
+      <button id="addChatBtn">Add Chat</button>
+      <button id="moveToFolderBtn" disabled>Move to Folder</button>
+      <button id="deleteChatsBtn" disabled>Delete Selected</button>
+    </div>
+    <div id="calculatorOutput"></div>
+  </section>
+</div>
+
+<script>
+  // Storage keys
+  const STORAGE_USER = 'calcChatBot_username';
+  const STORAGE_FOLDERS = 'calcChatBot_folders';
+  const STORAGE_CHATS = 'calcChatBot_chats';
+
+  // Elements
+  const usernameInput = document.getElementById('usernameInput');
+  const foldersList = document.getElementById('foldersList');
+  const chatList = document.getElementById('chatList');
+  const searchInput = document.getElementById('searchInput');
+  const newChatInput = document.getElementById('newChatInput');
+  const addChatBtn = document.getElementById('addChatBtn');
+  const moveToFolderBtn = document.getElementById('moveToFolderBtn');
+  const deleteChatsBtn = document.getElementById('deleteChatsBtn');
+  const addFolderBtn = document.getElementById('addFolderBtn');
+  const deleteFolderBtn = document.getElementById('deleteFolderBtn');
+  const calculatorOutput = document.getElementById('calculatorOutput');
+
+  // Data structures
+  let username = '';
+  let folders = []; // {id, name}
+  let chats = []; // {id, text, folderId, date}
+  let selectedChats = new Set();
+  let selectedFolderId = null;
+
+  // Helpers
+  function saveAll() {
+    localStorage.setItem(STORAGE_USER, username);
+    localStorage.setItem(STORAGE_FOLDERS, JSON.stringify(folders));
+    localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats));
+  }
+
+  function loadAll() {
+    username = localStorage.getItem(STORAGE_USER) || 'User';
+    usernameInput.value = username;
+
+    folders = JSON.parse(localStorage.getItem(STORAGE_FOLDERS)) || [];
+    chats = JSON.parse(localStorage.getItem(STORAGE_CHATS)) || [];
+
+    if(folders.length === 0) {
+      // Add default folder 'General'
+      folders.push({id: generateId(), name: 'General'});
+      selectedFolderId = folders[0].id;
+    } else if (!selectedFolderId) {
+      selectedFolderId = folders[0].id;
+    }
+  }
+
+  function generateId() {
+    return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+
+  // Render folders
+  function renderFolders() {
+    foldersList.innerHTML = '';
+    folders.forEach(folder => {
+      const div = document.createElement('div');
+      div.textContent = folder.name;
+      div.dataset.id = folder.id;
+      if(folder.id === selectedFolderId) div.classList.add('selected');
+      div.addEventListener('click', () => {
+        selectedFolderId = folder.id;
+        selectedChats.clear();
+        renderFolders();
+        renderChats();
+        updateButtons();
+      });
+      foldersList.appendChild(div);
+    });
+  }
+
+  // Render chats filtered by folder and search
+  function renderChats() {
+    chatList.innerHTML = '';
+    let filtered = chats.filter(chat => chat.folderId === selectedFolderId);
+    const searchTerm = searchInput.value.trim().toLowerCase();
+    if(searchTerm.length > 0){
+      filtered = filtered.filter(c => c.text.toLowerCase().includes(searchTerm));
+    }
+
+    filtered.forEach(chat => {
+      const div = document.createElement('div');
+      div.classList.add('chatItem');
+      div.dataset.id = chat.id;
+      if(selectedChats.has(chat.id)) div.classList.add('selected');
+
+      const title = document.createElement('div');
+      title.className = 'chatTitle';
+      title.textContent = chat.text.length > 30 ? chat.text.slice(0, 30) + '...' : chat.text;
+
+      const date = new Date(chat.date);
+      const dateStr = date.toLocaleString();
+
+      const dateDiv = document.createElement('small');
+      dateDiv.textContent = dateStr;
+
+      div.appendChild(title);
+      div.appendChild(dateDiv);
+
+      div.addEventListener('click', e => {
+        if(e.shiftKey){
+          // multi select toggle
+          if(selectedChats.has(chat.id)){
+            selectedChats.delete(chat.id);
+          } else {
+            selectedChats.add(chat.id);
+          }
+        } else {
+          // single select only
+          selectedChats.clear();
+          selectedChats.add(chat.id);
+        }
+        renderChats();
+        updateButtons();
+      });
+
+      chatList.appendChild(div);
+    });
+
+    updateButtons();
+  }
+
+  // Update buttons state
+  function updateButtons() {
+    const hasSelection = selectedChats.size > 0;
+    moveToFolderBtn.disabled = !hasSelection;
+    deleteChatsBtn.disabled = !hasSelection;
+  }
+
+  // Add chat message and optionally do calculator evaluation
+  function addChat(text) {
+    if(!text.trim()) return;
+
+    // Calculator support:
+    // evaluate if text looks like a math expression
+    let calcResult = null;
+    try {
+      // Allow only numbers, operators, spaces, parentheses:
+      if(/^[0-9+\-*/().\s]+$/.test(text)) {
+        calcResult = eval(text);
+      }
+    } catch {}
+
+    const chatId = generateId();
+    chats.push({id: chatId, text, folderId: selectedFolderId, date: Date.now()});
+    renderChats();
+    saveAll();
+
+    if(calcResult !== null && calcResult !== undefined) {
+      calculatorOutput.textContent = `Calculator result: ${calcResult}`;
+    } else {
+      calculatorOutput.textContent = '';
+    }
+  }
+
+  // Delete selected chats
+  function deleteSelectedChats() {
+    if(selectedChats.size === 0) return;
+    if(!confirm(`Delete ${selectedChats.size} selected chat(s)?`)) return;
+    chats = chats.filter(c => !selectedChats.has(c.id));
+    selectedChats.clear();
+    renderChats();
+    saveAll();
+  }
+
+  // Move selected chats to a different folder
+  function moveSelectedChats() {
+    if(selectedChats.size === 0) return;
+    const folderName = prompt('Enter folder name to move chats into:');
+    if(!folderName) return;
+
+    // Find folder by name or create new:
+    let folder = folders.find(f => f.name.toLowerCase() === folderName.toLowerCase());
+    if(!folder){
+      folder = {id: generateId(), name: folderName};
+      folders.push(folder);
+      renderFolders();
+    }
+
+    chats.forEach(c => {
+      if(selectedChats.has(c.id)) c.folderId = folder.id;
+    });
+    selectedChats.clear();
+    selectedFolderId = folder.id;
+    renderChats();
+    renderFolders();
+    saveAll();
+  }
+
+  // Add folder
+  function addFolder() {
+    const folderName = prompt('Enter new folder name:');
+    if(!folderName) return;
+    if(folders.find(f => f.name.toLowerCase() === folderName.toLowerCase())){
+      alert('Folder with this name already exists!');
+      return;
+    }
+    folders.push({id: generateId(), name: folderName});
+    renderFolders();
+    saveAll();
+  }
+
+  // Delete folder and all chats in it
+  function deleteFolder() {
+    if(!selectedFolderId) return;
+    const folder = folders.find(f => f.id === selectedFolderId);
+    if(!folder) return;
+    if(!confirm(`Delete folder "${folder.name}" and all chats inside?`)) return;
+
+    chats = chats.filter(c => c.folderId !== selectedFolderId);
+    folders = folders.filter(f => f.id !== selectedFolderId);
+
+    if(folders.length > 0) selectedFolderId = folders[0].id;
+    else {
+      folders.push({id: generateId(), name: 'General'});
+      selectedFolderId = folders[0].id;
+    }
+    selectedChats.clear();
+    renderFolders();
+    renderChats();
+    saveAll();
+  }
+
+  // Update username on input
+  usernameInput.addEventListener('input', (e) => {
+    username = e.target.value || 'User';
+    saveAll();
+  });
+
+  // Add chat on button or enter key
+  addChatBtn.addEventListener('click', () => {
+    addChat(newChatInput.value);
+    newChatInput.value = '';
+  });
+  newChatInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){
+      addChat(newChatInput.value);
+      newChatInput.value = '';
+    }
+  });
+
+  // Search input
+  searchInput.addEventListener('input', () => {
+    renderChats();
+  });
+
+  // Delete chats
+  deleteChatsBtn.addEventListener('click', deleteSelectedChats);
+
+  // Move chats
+  moveToFolderBtn.addEventListener('click', moveSelectedChats);
+
+  // Add folder
+  addFolderBtn.addEventListener('click', addFolder);
+
+  // Delete folder
+  deleteFolderBtn.addEventListener('click', deleteFolder);
+
+  // Initial load and render
+  loadAll();
+  renderFolders();
+  renderChats();
+</script>
+
+</body>
+</html>

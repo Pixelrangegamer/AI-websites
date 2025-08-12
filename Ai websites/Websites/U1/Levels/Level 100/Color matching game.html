@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Color Matching Game</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #222;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+  }
+  h1 {
+    margin-bottom: 20px;
+  }
+  #targetColor {
+    font-size: 2rem;
+    font-weight: bold;
+    margin-bottom: 15px;
+  }
+  #colorGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 80px);
+    grid-gap: 15px;
+  }
+  .colorBox {
+    width: 80px;
+    height: 80px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.2s;
+    border: 3px solid transparent;
+  }
+  .colorBox:hover {
+    transform: scale(1.1);
+    border-color: white;
+  }
+  #result {
+    margin-top: 25px;
+    font-size: 1.3rem;
+    height: 30px;
+  }
+  #nextBtn {
+    margin-top: 20px;
+    padding: 10px 18px;
+    font-size: 1rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    background: #28a745;
+    color: white;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>Color Matching Game</h1>
+<div id="targetColor">RGB(??, ??, ??)</div>
+<div id="colorGrid"></div>
+<div id="result"></div>
+<button id="nextBtn">Next Round</button>
+
+<script>
+  const colorGrid = document.getElementById('colorGrid');
+  const targetColorText = document.getElementById('targetColor');
+  const resultText = document.getElementById('result');
+  const nextBtn = document.getElementById('nextBtn');
+
+  let targetColor = '';
+  let colors = [];
+  let canClick = true;
+
+  function randomColor(){
+    // Generate bright vibrant colors
+    const r = Math.floor(Math.random() * 156) + 100; // 100-255
+    const g = Math.floor(Math.random() * 156) + 100;
+    const b = Math.floor(Math.random() * 156) + 100;
+    return `rgb(${r}, ${g}, ${b})`;
+  }
+
+  function setupGame(){
+    resultText.textContent = '';
+    nextBtn.style.display = 'none';
+    canClick = true;
+    colors = [];
+    colorGrid.innerHTML = '';
+
+    // Create 8 colors, pick one as target
+    for(let i=0; i<8; i++){
+      colors.push(randomColor());
+    }
+    const targetIndex = Math.floor(Math.random() * colors.length);
+    targetColor = colors[targetIndex];
+
+    targetColorText.textContent = targetColor.toUpperCase();
+
+    colors.forEach(color => {
+      const box = document.createElement('div');
+      box.className = 'colorBox';
+      box.style.backgroundColor = color;
+      box.addEventListener('click', () => {
+        if(!canClick) return;
+        canClick = false;
+        if(color === targetColor){
+          resultText.textContent = 'Correct! 🎉';
+          resultText.style.color = '#28a745';
+          nextBtn.style.display = 'inline-block';
+        } else {
+          resultText.textContent = 'Wrong! Try again.';
+          resultText.style.color = '#d73a49';
+          canClick = true; // allow retry
+        }
+      });
+      colorGrid.appendChild(box);
+    });
+  }
+
+  nextBtn.addEventListener('click', setupGame);
+
+  setupGame();
+</script>
+
+</body>
+</html>

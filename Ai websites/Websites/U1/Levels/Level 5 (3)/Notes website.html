@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simple Notes App with Delete & Search</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f9f9f9;
+  }
+  header {
+    background: #333;
+    color: white;
+    padding: 1rem;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  button {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    background: #2196f3;
+    color: white;
+    font-weight: bold;
+  }
+  button:disabled {
+    background: #999;
+    cursor: not-allowed;
+  }
+  input[type="search"] {
+    flex: 1;
+    padding: 0.5rem;
+    font-size: 1rem;
+    border-radius: 4px;
+    border: none;
+    outline: none;
+  }
+  main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+  .sidebar {
+    width: 200px;
+    background: #eee;
+    border-right: 1px solid #ccc;
+    padding: 1rem;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  .folders h3 {
+    margin-top: 0;
+  }
+  .folder {
+    padding: 0.5rem;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .folder.selected {
+    background: #2196f3;
+    color: white;
+  }
+  .notes-area {
+    flex: 1;
+    padding: 1rem;
+    overflow-y: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .note {
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 10px;
+    width: 150px;
+    box-sizing: border-box;
+    user-select: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .note.selected {
+    border-color: #2196f3;
+    box-shadow: 0 0 8px #2196f3;
+  }
+  .note input.title {
+    font-weight: bold;
+    border: none;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+    outline: none;
+    user-select: text;
+  }
+  .note textarea {
+    flex: 1;
+    border: none;
+    resize: none;
+    outline: none;
+  }
+  .checkbox {
+    position: absolute;
+    top: 6px;
+    right: 30px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .delete-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    cursor: pointer;
+    user-select: none;
+    background: #f44336;
+    border: none;
+    color: white;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button id="addNoteBtn">Add Note</button>
+  <button id="createFolderBtn">Create Folder</button>
+  <button id="moveToFolderBtn" disabled>Move to Folder</button>
+  <input type="search" id="searchInput" placeholder="Search notes and folders...">
+</header>
+
+<main>
+  <div class="sidebar">
+    <div class="folders">
+      <h3>Folders</h3>
+      <div id="folderList"></div>
+    </div>
+  </div>
+  <div class="notes-area" id="notesArea"></div>
+</main>
+
+<script>
+  let noteCount = 0;
+  let folderCount = 0;
+  let notes = [];
+  let folders = [];
+  let selectedNotes = new Set();
+  let selectedFolderId = null;
+  let searchTerm = '';
+
+  const notesArea = document.getElementById('notesArea');
+  const folderList = document.getElementById('folderList');
+  const addNoteBtn = document.getElementById('addNoteBtn');
+  const createFolderBtn = document.getElementById('createFolderBtn');
+  const moveToFolderBtn = document.getElementById('moveToFolderBtn');
+  const searchInput = document.getElementById('searchInput');
+
+  function renderFolders() {
+    folderList.innerHTML = '';
+    // Filter folders by search term (case insensitive)
+    const filteredFolders = folders.filter(folder =>
+      folder.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    filteredFolders.forEach(folder => {
+      const div = document.createElement('div');
+      div.className = 'folder' + (folder.id === selectedFolderId ? ' selected' : '');
+      div.textContent = folder.name;
+      div.onclick = () => {
+        if (selectedFolderId === folder.id) {
+          selectedFolderId = null;
+        } else {
+          selectedFolderId = folder.id;
+        }
+        selectedNotes.clear();
+        renderFolders();
+        renderNotes();
+        updateMoveButton();
+      };
+      folderList.appendChild(div);
+    });
+  }
+
+  function renderNotes() {
+    notesArea.innerHTML = '';
+    // Filter notes by folder and search term
+    const filteredNotes = notes.filter(note => {
+      const inFolder = selectedFolderId === null ? true : note.folderId === selectedFolderId;
+      const matchesSearch = note.title.toLowerCase().includes(searchTerm.toLowerCase()) || note.content.toLowerCase().includes(searchTerm.toLowerCase());
+      return inFolder && matchesSearch;
+    });
+
+    filteredNotes.forEach(note => {
+      const noteDiv = document.createElement('div');
+      noteDiv.className = 'note' + (selectedNotes.has(note.id) ? ' selected' : '');
+
+      // Checkbox for multi-select
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'checkbox';
+      checkbox.checked = selectedNotes.has(note.id);
+      checkbox.onchange = e => {
+        if (e.target.checked) {
+          selectedNotes.add(note.id);
+        } else {
+          selectedNotes.delete(note.id);
+        }
+        renderNotes();
+        updateMoveButton();
+      };
+      noteDiv.appendChild(checkbox);
+
+      // Delete button
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = 'X';
+      deleteBtn.className = 'delete-btn';
+      deleteBtn.title = 'Delete Note';
+      deleteBtn.onclick = e => {
+        e.stopPropagation();
+        deleteNote(note.id);
+      };
+      noteDiv.appendChild(deleteBtn);
+
+      // Title input
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.className = 'title';
+      titleInput.value = note.title;
+      titleInput.oninput = e => {
+        note.title = e.target.value;
+      };
+      noteDiv.appendChild(titleInput);
+
+      // Textarea for note content
+      const textArea = document.createElement('textarea');
+      textArea.value = note.content;
+      textArea.placeholder = "Write your note here...";
+      textArea.oninput = e => {
+        note.content = e.target.value;
+      };
+      noteDiv.appendChild(textArea);
+
+      notesArea.appendChild(noteDiv);
+    });
+  }
+
+  function addNote() {
+    noteCount++;
+    const newNote = {
+      id: noteCount,
+      title: `Note ${noteCount}`,
+      content: '',
+      folderId: selectedFolderId
+    };
+    notes.push(newNote);
+    renderNotes();
+    updateMoveButton();
+  }
+
+  function createFolder() {
+    folderCount++;
+    const folderName = prompt('Enter folder name:', `Folder ${folderCount}`);
+    if (folderName && folderName.trim()) {
+      folders.push({ id: folderCount, name: folderName.trim() });
+      renderFolders();
+    } else {
+      folderCount--;
+    }
+  }
+
+  function moveNotesToFolder() {
+    if (selectedFolderId === null) {
+      alert('Please select a folder to move notes into.');
+      return;
+    }
+    selectedNotes.forEach(noteId => {
+      const note = notes.find(n => n.id === noteId);
+      if (note) {
+        note.folderId = selectedFolderId;
+      }
+    });
+    selectedNotes.clear();
+    renderNotes();
+    updateMoveButton();
+  }
+
+  function deleteNote(id) {
+    notes = notes.filter(note => note.id !== id);
+    selectedNotes.delete(id);
+    renderNotes();
+    updateMoveButton();
+  }
+
+  function updateMoveButton() {
+    moveToFolderBtn.disabled = selectedNotes.size === 0 || folders.length === 0;
+  }
+
+  function onSearchInput() {
+    searchTerm = searchInput.value.trim();
+    selectedNotes.clear();
+    renderFolders();
+    renderNotes();
+    updateMoveButton();
+  }
+
+  addNoteBtn.onclick = addNote;
+  createFolderBtn.onclick = createFolder;
+  moveToFolderBtn.onclick = moveNotesToFolder;
+  searchInput.oninput = onSearchInput;
+
+  renderFolders();
+  renderNotes();
+  updateMoveButton();
+</script>
+
+</body>
+</html>

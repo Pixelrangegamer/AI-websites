@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mini Social Network</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #f5f5f5;
+    display: flex;
+    height: 100vh;
+  }
+  #sidebar {
+    width: 260px;
+    background: #24292e;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+  }
+  #sidebar h2 {
+    margin-top: 0;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  #sidebar button {
+    background: #0366d6;
+    border: none;
+    color: white;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  #sidebar button:hover {
+    background: #024ea2;
+  }
+  #content {
+    flex-grow: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  #loginForm, #signupForm {
+    max-width: 300px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  #loginForm input, #signupForm input {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 8px;
+    font-size: 1rem;
+  }
+  #loginForm button, #signupForm button {
+    width: 100%;
+  }
+  #navUser {
+    margin-bottom: 20px;
+  }
+  #navUser strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 1.1rem;
+  }
+  #postForm textarea {
+    width: 100%;
+    height: 70px;
+    padding: 8px;
+    font-size: 1rem;
+    resize: vertical;
+  }
+  #postForm button {
+    margin-top: 8px;
+    padding: 10px 15px;
+    font-size: 1rem;
+    cursor: pointer;
+    background: #0366d6;
+    color: white;
+    border: none;
+    border-radius: 6px;
+  }
+  #feed {
+    margin-top: 20px;
+  }
+  .post {
+    background: white;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .post-header {
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .post-body {
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+  }
+  .post-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .post-actions button {
+    background: transparent;
+    border: none;
+    color: #0366d6;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .post-actions button.liked {
+    color: #d73a49;
+  }
+  .comments {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    background: #f1f1f1;
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .comment {
+    margin-bottom: 6px;
+  }
+  .comment strong {
+    font-weight: 700;
+  }
+  .comment-input {
+    margin-top: 10px;
+    display: flex;
+    gap: 6px;
+  }
+  .comment-input input {
+    flex-grow: 1;
+    padding: 6px;
+    font-size: 0.9rem;
+  }
+  .comment-input button {
+    padding: 6px 12px;
+    cursor: pointer;
+    background: #0366d6;
+    border: none;
+    color: white;
+    border-radius: 4px;
+  }
+  #userList {
+    margin-top: 10px;
+    overflow-y: auto;
+    max-height: 200px;
+    border-top: 1px solid #444;
+  }
+  .user-list-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #444;
+    color: white;
+  }
+  .user-list-item button {
+    background: #28a745;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 8px;
+    color: white;
+    cursor: pointer;
+  }
+  .user-list-item button.unfollow {
+    background: #d73a49;
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <h2>Mini Social</h2>
+  <div id="navUser"></div>
+  <div id="authForms">
+    <form id="loginForm">
+      <h3>Login</h3>
+      <input type="text" id="loginUsername" placeholder="Username" required />
+      <input type="password" id="loginPassword" placeholder="Password" required />
+      <button type="submit">Login</button>
+      <p style="margin-top: 10px; font-size: 0.9rem;">or <a href="#" id="showSignup" style="color:#58a6ff;">Sign Up</a></p>
+    </form>
+    <form id="signupForm" style="display:none;">
+      <h3>Sign Up</h3>
+      <input type="text" id="signupUsername" placeholder="Username" required />
+      <input type="password" id="signupPassword" placeholder="Password" required />
+      <button type="submit">Sign Up</button>
+      <p style="margin-top: 10px; font-size: 0.9rem;">or <a href="#" id="showLogin" style="color:#58a6ff;">Login</a></p>
+    </form>
+  </div>
+  <button id="logoutBtn" style="display:none;">Logout</button>
+
+  <h3 id="usersToFollowTitle" style="display:none;">Users to Follow</h3>
+  <div id="userList" style="display:none;"></div>
+</div>
+
+<div id="content">
+  <div id="postArea" style="display:none;">
+    <form id="postForm">
+      <textarea id="postContent" placeholder="What's on your mind?" required></textarea>
+      <button type="submit">Post</button>
+    </form>
+    <div id="feed"></div>
+  </div>
+  <div id="welcomeMsg" style="margin:auto; max-width:400px; text-align:center;">
+    <h2>Welcome to Mini Social!</h2>
+    <p>Please login or sign up to start posting.</p>
+  </div>
+</div>
+
+<script>
+  const USERS_KEY = 'miniSocialUsers';
+  const POSTS_KEY = 'miniSocialPosts';
+  const FOLLOWS_KEY = 'miniSocialFollows';
+
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  const showSignup = document.getElementById('showSignup');
+  const showLogin = document.getElementById('showLogin');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const navUser = document.getElementById('navUser');
+  const authForms = document.getElementById('authForms');
+  const postArea = document.getElementById('postArea');
+  const welcomeMsg = document.getElementById('welcomeMsg');
+  const postForm = document.getElementById('postForm');
+  const postContent = document.getElementById('postContent');
+  const feed = document.getElementById('feed');
+  const userList = document.getElementById('userList');
+  const usersToFollowTitle = document.getElementById('usersToFollowTitle');
+
+  let currentUser = null;
+  let users = {};
+  let posts = [];
+  let follows = {};
+
+  function saveUsers() {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+  function savePosts() {
+    localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+  }
+  function saveFollows() {
+    localStorage.setItem(FOLLOWS_KEY, JSON.stringify(follows));
+  }
+  function loadAll() {
+    users = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+    posts = JSON.parse(localStorage.getItem(POSTS_KEY)) || [];
+    follows = JSON.parse(localStorage.getItem(FOLLOWS_KEY)) || {};
+  }
+
+  function showLoginForm() {
+    signupForm.style.display = 'none';
+    loginForm.style.display = 'block';
+  }
+  function showSignupForm() {
+    loginForm.style.display = 'none';
+    signupForm.style.display = 'block';
+  }
+  function updateUI() {
+    if(currentUser){
+      authForms.style.display = 'none';
+      logoutBtn.style.display = 'block';
+      navUser.innerHTML = `<strong>${currentUser}</strong>`;
+      postArea.style.display = 'flex';
+      welcomeMsg.style.display = 'none';
+      usersToFollowTitle.style.display = 'block';
+      userList.style.display = 'block';
+      renderFeed();
+      renderUserList();
+    } else {
+      authForms.style.display = 'block';
+      logoutBtn.style.display = 'none';
+      navUser.innerHTML = '';
+      postArea.style.display = 'none';
+      welcomeMsg.style.display = 'block';
+      usersToFollowTitle.style.display = 'none';
+      userList.style.display = 'none';
+    }
+  }
+
+  loginForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    if(users[username] && users[username].password === password){
+      currentUser = username;
+      saveSession();
+      updateUI();
+    } else {
+      alert('Invalid username or password');
+    }
+  });
+  signupForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const username = document.getElementById('signupUsername').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    if(!username || !password){
+      alert('Please fill in all fields');
+      return;
+    }
+    if(users[username]){
+      alert('Username already exists');
+      return;
+    }
+    users[username] = {password};
+    saveUsers();
+    currentUser = username;
+    saveSession();
+    updateUI();
+  });
+  logoutBtn.addEventListener('click', () => {
+    currentUser = null;
+    clearSession();
+    updateUI();
+  });
+
+  function saveSession(){
+    sessionStorage.setItem('miniSocialCurrentUser', currentUser);
+  }
+  function clearSession(){
+    sessionStorage.removeItem('miniSocialCurrentUser');
+  }
+  function loadSession(){
+    const user = sessionStorage.getItem('miniSocialCurrentUser');
+    if(user && users[user]) currentUser = user;
+  }
+
+  postForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const content = postContent.value.trim();
+    if(!content) return;
+    posts.unshift({
+      id: Date.now(),
+      user: currentUser,
+      content,
+      likes: [],
+      comments: []
+    });
+    savePosts();
+    postContent.value = '';
+    renderFeed();
+  });
+
+  // Show all posts (no filter)
+  function renderFeed(){
+    feed.innerHTML = '';
+    if(!currentUser) return;
+    if(posts.length === 0){
+      feed.textContent = "No posts to show. Create your own!";
+      return;
+    }
+    posts.forEach(renderPost);
+  }
+
+  function renderPost(post){
+    const div = document.createElement('div');
+    div.className = 'post';
+
+    const header = document.createElement('div');
+    header.className = 'post-header';
+    header.textContent = post.user;
+    div.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'post-body';
+    body.textContent = post.content;
+    div.appendChild(body);
+
+    const actions = document.createElement('div');
+    actions.className = 'post-actions';
+
+    const likeBtn = document.createElement('button');
+    likeBtn.textContent = `❤ ${post.likes.length}`;
+    if(post.likes.includes(currentUser)) likeBtn.classList.add('liked');
+    likeBtn.addEventListener('click', () => {
+      const idx = post.likes.indexOf(currentUser);
+      if(idx >= 0) post.likes.splice(idx,1);
+      else post.likes.push(currentUser);
+      savePosts();
+      renderFeed();
+    });
+    actions.appendChild(likeBtn);
+
+    const commentToggleBtn = document.createElement('button');
+    commentToggleBtn.textContent = `💬 ${post.comments.length}`;
+    actions.appendChild(commentToggleBtn);
+
+    div.appendChild(actions);
+
+    const commentsDiv = document.createElement('div');
+    commentsDiv.className = 'comments';
+    commentsDiv.style.display = 'none';
+    post.comments.forEach(comment => {
+      const cdiv = document.createElement('div');
+      cdiv.className = 'comment';
+      cdiv.innerHTML = `<strong>${comment.user}</strong>: ${comment.text}`;
+      commentsDiv.appendChild(cdiv);
+    });
+
+    const commentInputDiv = document.createElement('div');
+    commentInputDiv.className = 'comment-input';
+    const commentInput = document.createElement('input');
+    commentInput.type = 'text';
+    commentInput.placeholder = 'Write a comment...';
+    const commentSendBtn = document.createElement('button');
+    commentSendBtn.textContent = 'Send';
+    commentSendBtn.addEventListener('click', () => {
+      const text = commentInput.value.trim();
+      if(!text) return;
+      post.comments.push({user: currentUser, text});
+      savePosts();
+      renderFeed();
+    });
+    commentInput.addEventListener('keydown', e => {
+      if(e.key === 'Enter'){
+        commentSendBtn.click();
+      }
+    });
+
+    commentInputDiv.appendChild(commentInput);
+    commentInputDiv.appendChild(commentSendBtn);
+    commentsDiv.appendChild(commentInputDiv);
+    div.appendChild(commentsDiv);
+
+    commentToggleBtn.addEventListener('click', () => {
+      commentsDiv.style.display = commentsDiv.style.display === 'none' ? 'block' : 'none';
+    });
+
+    feed.appendChild(div);
+  }
+
+  function renderUserList(){
+    userList.innerHTML = '';
+    if(!currentUser) return;
+    for(const user in users){
+      if(user === currentUser) continue;
+      const div = document.createElement('div');
+      div.className = 'user-list-item';
+      div.textContent = user;
+
+      const btn = document.createElement('button');
+      if((follows[currentUser] || []).includes(user)){
+        btn.textContent = 'Unfollow';
+        btn.classList.add('unfollow');
+      } else {
+        btn.textContent = 'Follow';
+      }
+      btn.addEventListener('click', () => {
+        follows[currentUser] = follows[currentUser] || [];
+        if(btn.textContent === 'Follow'){
+          follows[currentUser].push(user);
+          btn.textContent = 'Unfollow';
+          btn.classList.add('unfollow');
+        } else {
+          follows[currentUser] = follows[currentUser].filter(u => u !== user);
+          btn.textContent = 'Follow';
+          btn.classList.remove('unfollow');
+        }
+        saveFollows();
+      });
+      div.appendChild(btn);
+      userList.appendChild(div);
+    }
+  }
+
+  loadAll();
+  loadSession();
+  updateUI();
+
+  showSignup.addEventListener('click', e => {
+    e.preventDefault();
+    showSignupForm();
+  });
+  showLogin.addEventListener('click', e => {
+    e.preventDefault();
+    showLoginForm();
+  });
+</script>
+
+</body>
+</html>

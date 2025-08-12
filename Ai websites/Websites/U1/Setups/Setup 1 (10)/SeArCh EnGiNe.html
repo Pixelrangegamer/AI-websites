@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Search Demo - 500 Results</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    background: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    padding: 20px;
+  }
+  #searchContainer {
+    width: 100%;
+    max-width: 600px;
+    text-align: center;
+  }
+  #searchInput {
+    width: 80%;
+    padding: 12px 15px;
+    font-size: 18px;
+    border: 2px solid #4a90e2;
+    border-radius: 8px;
+    outline: none;
+  }
+  #results {
+    margin-top: 20px;
+    max-height: 400px;
+    overflow-y: auto;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    text-align: left;
+    padding: 10px 15px;
+  }
+  .resultItem {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    cursor: default;
+  }
+  .resultItem:last-child {
+    border-bottom: none;
+  }
+  .noResults {
+    color: #999;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<div id="searchContainer">
+  <input type="text" id="searchInput" placeholder="Type to search..." autocomplete="off" />
+  <div id="results"></div>
+</div>
+
+<script>
+  // Generate 500 dummy items
+  const items = [];
+  for(let i=1; i<=500; i++) {
+    items.push('Item ' + i);
+  }
+
+  const input = document.getElementById('searchInput');
+  const resultsDiv = document.getElementById('results');
+
+  function showResults(filtered) {
+    resultsDiv.innerHTML = '';
+    if(filtered.length === 0) {
+      resultsDiv.innerHTML = '<div class="noResults">No results found.</div>';
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    filtered.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'resultItem';
+      div.textContent = item;
+      fragment.appendChild(div);
+    });
+    resultsDiv.appendChild(fragment);
+  }
+
+  input.addEventListener('input', () => {
+    const query = input.value.trim().toLowerCase();
+    if(query === '') {
+      resultsDiv.innerHTML = '';
+      return;
+    }
+    // Filter non case sensitive
+    const filtered = items.filter(item => item.toLowerCase().includes(query));
+    showResults(filtered);
+  });
+</script>
+
+</body>
+</html>

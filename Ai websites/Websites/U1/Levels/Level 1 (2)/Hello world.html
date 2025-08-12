@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hello World Fun Page</title>
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background-color: white;
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    /* Sidebars */
+    .sidebar {
+        width: 120px;
+        background-color: #f0f0f0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 10px;
+        gap: 10px;
+    }
+
+    /* Center text */
+    .center {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 3em;
+        color: black;
+    }
+
+    /* Buttons */
+    button {
+        padding: 10px;
+        border: none;
+        background-color: #ddd;
+        cursor: pointer;
+        font-size: 1em;
+        border-radius: 5px;
+        width: 100px;
+    }
+
+    button:hover {
+        background-color: #ccc;
+    }
+</style>
+</head>
+<body>
+    <!-- Left Sidebar -->
+    <div class="sidebar">
+        <button onclick="setTextColor('white')">White Hello</button>
+        <button onclick="setTextColor('black')">Black Hello</button>
+    </div>
+
+    <!-- Center Text -->
+    <div class="center" id="helloText">Hello World</div>
+
+    <!-- Right Sidebar -->
+    <div class="sidebar">
+        <button onclick="setBackground('white')">White BG</button>
+        <button onclick="setBackground('black')">Black BG</button>
+    </div>
+
+<script>
+    function setTextColor(color) {
+        document.getElementById("helloText").style.color = color;
+    }
+
+    function setBackground(color) {
+        document.body.style.backgroundColor = color;
+    }
+</script>
+</body>
+</html>

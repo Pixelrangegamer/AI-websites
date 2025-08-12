@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Photo Organizer App</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin:0; padding:0;
+    background: #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    background: #333;
+    color: white;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header input[type="text"] {
+    padding: 6px;
+    border-radius: 4px;
+    border: none;
+    flex-grow: 1;
+  }
+  header button {
+    padding: 7px 15px;
+    background: #007bff;
+    border: none;
+    border-radius: 4px;
+    color: white;
+    cursor: pointer;
+  }
+  main {
+    flex-grow: 1;
+    display: flex;
+    overflow: hidden;
+  }
+  #foldersPanel {
+    width: 200px;
+    background: #222;
+    color: white;
+    padding: 10px;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  #foldersPanel h2 {
+    margin-top: 0;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+  }
+  #foldersList {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+  }
+  #foldersList li {
+    padding: 6px 10px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  #foldersList li.active {
+    background: #007bff;
+  }
+  #photoPanel {
+    flex-grow: 1;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    position: relative;
+  }
+  #photoPanel img {
+    max-width: 90vw;
+    max-height: 80vh;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+  }
+  #photoControls {
+    margin-top: 20px;
+    display: flex;
+    gap: 15px;
+  }
+  #photoControls button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background: #007bff;
+    color: white;
+    font-weight: bold;
+    user-select: none;
+    transition: background-color 0.3s ease;
+  }
+  #photoControls button:hover {
+    background: #0056b3;
+  }
+  #uploadInput {
+    display: none;
+  }
+  #emptyMsg {
+    color: #777;
+    font-size: 1.1rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <input type="text" id="newFolderInput" placeholder="New folder name" />
+  <button id="createFolderBtn">Create Folder</button>
+  <label for="uploadInput" style="background:#28a745; cursor:pointer; padding:7px 15px; border-radius:5px; user-select:none;">Upload Photo</label>
+  <input type="file" id="uploadInput" accept="image/*" multiple />
+</header>
+
+<main>
+  <nav id="foldersPanel">
+    <h2>Folders</h2>
+    <ul id="foldersList"></ul>
+  </nav>
+
+  <section id="photoPanel">
+    <div id="emptyMsg">No photos to display.</div>
+    <img id="photoDisplay" src="" alt="" style="display:none" />
+    <div id="photoControls" style="display:none">
+      <button id="prevBtn">Previous</button>
+      <button id="deleteBtn" style="background:#dc3545;">Delete</button>
+      <button id="nextBtn">Next</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  // State
+  let folders = {};
+  let currentFolder = null;
+  let currentPhotoIndex = 0;
+
+  // DOM
+  const foldersList = document.getElementById('foldersList');
+  const newFolderInput = document.getElementById('newFolderInput');
+  const createFolderBtn = document.getElementById('createFolderBtn');
+  const uploadInput = document.getElementById('uploadInput');
+  const photoDisplay = document.getElementById('photoDisplay');
+  const emptyMsg = document.getElementById('emptyMsg');
+  const photoControls = document.getElementById('photoControls');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const deleteBtn = document.getElementById('deleteBtn');
+
+  // Load from localStorage
+  function load() {
+    const data = localStorage.getItem('photoAppData');
+    if(data) {
+      folders = JSON.parse(data);
+    } else {
+      folders = {};
+    }
+    // If no folders, create default folder
+    if(Object.keys(folders).length === 0) {
+      folders['Default'] = [];
+    }
+    currentFolder = Object.keys(folders)[0];
+  }
+
+  // Save to localStorage
+  function save() {
+    localStorage.setItem('photoAppData', JSON.stringify(folders));
+  }
+
+  // Render folder list
+  function renderFolders() {
+    foldersList.innerHTML = '';
+    for(const folderName in folders) {
+      const li = document.createElement('li');
+      li.textContent = folderName;
+      if(folderName === currentFolder) li.classList.add('active');
+      li.addEventListener('click', () => {
+        if(folderName !== currentFolder) {
+          currentFolder = folderName;
+          currentPhotoIndex = 0;
+          renderFolders();
+          renderPhoto();
+        }
+      });
+      foldersList.appendChild(li);
+    }
+  }
+
+  // Render current photo
+  function renderPhoto() {
+    const photos = folders[currentFolder];
+    if(!photos || photos.length === 0) {
+      photoDisplay.style.display = 'none';
+      photoControls.style.display = 'none';
+      emptyMsg.style.display = 'block';
+      emptyMsg.textContent = `No photos in "${currentFolder}". Upload some!`;
+      return;
+    }
+    emptyMsg.style.display = 'none';
+    photoDisplay.style.display = 'block';
+    photoControls.style.display = 'flex';
+    if(currentPhotoIndex < 0) currentPhotoIndex = 0;
+    if(currentPhotoIndex >= photos.length) currentPhotoIndex = photos.length - 1;
+    photoDisplay.src = photos[currentPhotoIndex];
+    photoDisplay.alt = `Photo ${currentPhotoIndex + 1} of ${photos.length} in ${currentFolder}`;
+  }
+
+  // Create folder
+  createFolderBtn.addEventListener('click', () => {
+    const folderName = newFolderInput.value.trim();
+    if(!folderName) return alert('Folder name cannot be empty');
+    if(folders[folderName]) return alert('Folder already exists');
+    folders[folderName] = [];
+    currentFolder = folderName;
+    currentPhotoIndex = 0;
+    newFolderInput.value = '';
+    save();
+    renderFolders();
+    renderPhoto();
+  });
+
+  // Upload photos
+  uploadInput.addEventListener('change', e => {
+    const files = Array.from(e.target.files);
+    if(!files.length) return;
+    const photos = folders[currentFolder];
+    let loadedCount = 0;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        photos.push(event.target.result);
+        loadedCount++;
+        if(loadedCount === files.length) {
+          save();
+          renderPhoto();
+        }
+      }
+      reader.readAsDataURL(file);
+    });
+    uploadInput.value = '';
+  });
+
+  // Controls buttons
+  prevBtn.addEventListener('click', () => {
+    currentPhotoIndex--;
+    if(currentPhotoIndex < 0) currentPhotoIndex = 0;
+    renderPhoto();
+  });
+  nextBtn.addEventListener('click', () => {
+    currentPhotoIndex++;
+    if(currentPhotoIndex >= folders[currentFolder].length) currentPhotoIndex = folders[currentFolder].length -1;
+    renderPhoto();
+  });
+  deleteBtn.addEventListener('click', () => {
+    const photos = folders[currentFolder];
+    if(photos.length === 0) return;
+    if(confirm('Delete this photo?')) {
+      photos.splice(currentPhotoIndex, 1);
+      if(currentPhotoIndex >= photos.length) currentPhotoIndex = photos.length -1;
+      save();
+      renderPhoto();
+      renderFolders();
+    }
+  });
+
+  // Initialize app
+  load();
+  renderFolders();
+  renderPhoto();
+
+</script>
+
+</body>
+</html>

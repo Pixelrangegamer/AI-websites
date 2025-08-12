@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Day/Night Mode Toggle</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    transition: background-color 0.8s ease, color 0.8s ease;
+    display: flex;
+    height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background-color: #fff;
+    color: #222;
+  }
+  .dark {
+    background-color: #121212;
+    color: #ddd;
+  }
+  #toggleBtn {
+    padding: 15px 30px;
+    font-size: 1.3rem;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background-color: #0366d6;
+    color: white;
+    box-shadow: 0 5px 15px rgba(3,102,214,0.4);
+    transition: background-color 0.3s ease;
+  }
+  #toggleBtn:hover {
+    background-color: #024ea2;
+  }
+</style>
+</head>
+<body>
+<button id="toggleBtn">Switch to Night Mode</button>
+
+<script>
+  const btn = document.getElementById('toggleBtn');
+  let isDark = false;
+
+  btn.addEventListener('click', () => {
+    isDark = !isDark;
+    if(isDark){
+      document.body.classList.add('dark');
+      btn.textContent = 'Switch to Day Mode';
+    } else {
+      document.body.classList.remove('dark');
+      btn.textContent = 'Switch to Night Mode';
+    }
+  });
+</script>
+
+</body>
+</html>

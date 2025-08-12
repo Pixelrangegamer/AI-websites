@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Click Reset Points Game - Vibrant Colors & Scaling Prices</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex; min-height: 100vh;
+    background-color: white;
+    transition: background-color 0.4s;
+  }
+  #sidebar {
+    width: 320px;
+    background: #222;
+    color: white;
+    padding: 20px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    user-select: none;
+  }
+  #sidebar h2 {
+    margin: 0 0 15px 0;
+    font-weight: 700;
+    border-bottom: 2px solid #555;
+    padding-bottom: 5px;
+  }
+  #scoreboard div {
+    font-size: 1.1em;
+  }
+  #scoreboard span.value {
+    float: right;
+    font-weight: 700;
+  }
+  button.sidebarBtn {
+    margin-top: 10px;
+    padding: 10px 15px;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    background-color: #007bff;
+    color: white;
+    font-weight: 700;
+    user-select: none;
+    transition: background-color 0.25s;
+  }
+  button.sidebarBtn:hover {
+    background-color: #0056b3;
+  }
+  #userResetBtn {
+    background-color: #dc3545;
+  }
+  #userResetBtn:hover {
+    background-color: #a71d2a;
+  }
+  #main {
+    flex-grow: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  #clickBtn {
+    font-size: 3em;
+    padding: 30px 60px;
+    border-radius: 15px;
+    border: none;
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 8px 15px rgba(0,123,255,0.3);
+    transition: background-color 0.3s, box-shadow 0.3s;
+    user-select: none;
+  }
+  #clickBtn:hover {
+    background-color: #0056b3;
+    box-shadow: 0 10px 20px rgba(0,86,179,0.6);
+  }
+  #bottomRightButtons {
+    position: fixed;
+    bottom: 20px;
+    right: 50%;
+    transform: translateX(50%);
+    display: flex;
+    gap: 12px;
+  }
+  .resetBtn {
+    background-color: #28a745;
+    border: none;
+    padding: 15px 30px;
+    font-size: 1.1em;
+    border-radius: 12px;
+    cursor: pointer;
+    color: white;
+    user-select: none;
+    box-shadow: 0 6px 10px rgba(40,167,69,0.5);
+    transition: background-color 0.3s;
+  }
+  .resetBtn:hover {
+    background-color: #1e7e34;
+  }
+  #hardResetBtn {
+    background-color: #dc3545;
+    box-shadow: 0 6px 10px rgba(220,53,69,0.5);
+  }
+  #hardResetBtn:hover {
+    background-color: #a71d2a;
+  }
+  #shopOverlay, #bgShopOverlay, #advancementsOverlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+  }
+  .shopPopup, .advancementsPopup {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 480px;
+    width: 90vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 0 20px #0003;
+    display: flex;
+    flex-direction: column;
+  }
+  .shopPopup h3, .advancementsPopup h3 {
+    margin: 0 0 10px 0;
+    font-weight: 700;
+    text-align: center;
+  }
+  .closeShopBtn {
+    align-self: flex-end;
+    background: #c00;
+    border: none;
+    color: white;
+    font-weight: 700;
+    font-size: 1.3em;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+  }
+  .colorGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .colorItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+    cursor: pointer;
+    width: 60px;
+    margin: 3px 3px;
+  }
+  .colorText {
+    font-size: 0.75em;
+    font-weight: 600;
+    margin-bottom: 6px;
+    user-select: text;
+    text-align: center;
+    width: 100%;
+    word-wrap: break-word;
+  }
+  .colorSquare {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px #0003;
+    border: 2px solid transparent;
+    position: relative;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .colorSquare.locked {
+    opacity: 0.4; /* Keep colorful but transparent */
+  }
+  .colorSquare:hover:not(.locked) {
+    border-color: #333;
+    box-shadow: 0 0 15px #333;
+  }
+  .colorSquare .boughtTag {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 1.3em;
+    color: #28a745;
+    user-select: none;
+  }
+  .colorSquare .priceTag {
+    position: absolute;
+    bottom: 2px;
+    width: 100%;
+    font-size: 0.65em;
+    color: #333;
+    font-weight: 700;
+    text-align: center;
+    user-select: none;
+  }
+  #advancementsList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex-grow: 1;
+    overflow-y: auto;
+  }
+  #advancementsList li {
+    padding: 10px 14px;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    flex-direction: column;
+    cursor: default;
+  }
+  #advancementsList li.locked {
+    color: #999;
+  }
+  #advancementsList li .checkmark {
+    color: #28a745;
+    font-size: 1.3em;
+    margin-bottom: 2px;
+    user-select: none;
+  }
+  #advancementsList li.locked .checkmark {
+    color: transparent;
+  }
+  #advancementsList li .desc {
+    font-weight: 400;
+    font-size: 0.85em;
+    color: #555;
+  }
+  #secretBtn {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ff69b4;
+    color: white;
+    border: none;
+    padding: 10px 22px;
+    font-size: 1.1em;
+    font-weight: 700;
+    border-radius: 15px;
+    cursor: pointer;
+    display: none;
+    box-shadow: 0 0 12px #ff69b4aa;
+    z-index: 20000;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar" aria-label="Scoreboard">
+  <h2>Scoreboard</h2>
+  <div>Times Button Clicked: <span class="value" id="timesClicked">0</span></div>
+  <div>Resets Made: <span class="value" id="resetsMade">0</span></div>
+  <div>Points: <span class="value" id="points">0</span></div>
+  <div>Hard Resets: <span class="value" id="hardResets">0</span></div>
+  <button id="openShopBtn" class="sidebarBtn" aria-haspopup="dialog" aria-controls="shopOverlay">Open Shop</button>
+  <button id="openBgShopBtn" class="sidebarBtn" aria-haspopup="dialog" aria-controls="bgShopOverlay">Background Shop</button>
+  <button id="openAdvancementsBtn" class="sidebarBtn" aria-haspopup="dialog" aria-controls="advancementsOverlay">Advancements</button>
+  <button id="userResetBtn" class="sidebarBtn" aria-label="User Reset Button (clears all progress)">User Reset</button>
+</div>
+
+<div id="main" role="main">
+  <button id="clickBtn" aria-label="Click me button">Click Me!</button>
+
+  <div id="bottomRightButtons" role="group" aria-label="Reset controls">
+    <button class="resetBtn" id="resetBtn" aria-label="Reset button">Reset</button>
+    <button class="resetBtn" id="hardResetBtn" aria-label="Hard reset button">Hard Reset</button>
+  </div>
+</div>
+
+<button id="secretBtn" aria-label="Secret bonus points button">Secret +2000 Points!</button>
+
+<!-- Shop popup -->
+<div id="shopOverlay" role="dialog" aria-modal="true" aria-labelledby="shopTitle" tabindex="-1">
+  <div class="shopPopup" tabindex="0">
+    <button class="closeShopBtn" aria-label="Close shop popup">&times;</button>
+    <h3 id="shopTitle">Button Color Shop</h3>
+    <div class="colorGrid" id="buttonColorsGrid"></div>
+  </div>
+</div>
+
+<!-- Background shop popup -->
+<div id="bgShopOverlay" role="dialog" aria-modal="true" aria-labelledby="bgShopTitle" tabindex="-1">
+  <div class="shopPopup" tabindex="0">
+    <button class="closeShopBtn" aria-label="Close background shop popup">&times;</button>
+    <h3 id="bgShopTitle">Background Color Shop</h3>
+    <div class="colorGrid" id="bgColorsGrid"></div>
+  </div>
+</div>
+
+<!-- Advancements popup -->
+<div id="advancementsOverlay" role="dialog" aria-modal="true" aria-labelledby="advancementsTitle" tabindex="-1">
+  <div class="advancementsPopup" tabindex="0">
+    <button class="closeShopBtn" aria-label="Close advancements popup">&times;</button>
+    <h3 id="advancementsTitle">Advancements</h3>
+    <ul id="advancementsList"></ul>
+  </div>
+</div>
+
+<script>
+  // Initialize variables from localStorage or defaults
+  let timesClicked = parseInt(localStorage.getItem('timesClicked')) || 0;
+  let resetsMade = parseInt(localStorage.getItem('resetsMade')) || 0;
+  let points = parseInt(localStorage.getItem('points')) || 0;
+  let hardResets = parseInt(localStorage.getItem('hardResets')) || 0;
+  let secretClicks = parseInt(localStorage.getItem('secretClicks')) || 0;
+
+  // Default unlocked colors
+  let boughtButtonColors = JSON.parse(localStorage.getItem('boughtButtonColors'));
+  if (!Array.isArray(boughtButtonColors) || boughtButtonColors.length === 0) {
+    boughtButtonColors = ['#000000', '#FFFFFF'];
+  }
+
+  let boughtBgColors = JSON.parse(localStorage.getItem('boughtBgColors'));
+  if (!Array.isArray(boughtBgColors) || boughtBgColors.length === 0) {
+    boughtBgColors = ['#000000', '#FFFFFF'];
+  }
+
+  let currentButtonColor = localStorage.getItem('currentButtonColor') || '#007bff';
+  let currentBgColor = localStorage.getItem('currentBgColor') || 'white';
+
+  let achievements = JSON.parse(localStorage.getItem('achievements')) || {
+    colorfull: false,
+    buttoner: false,
+    bgColorFull: false,
+    secrets: false,
+    wowser: false,
+    hundredPercent: false,
+  };
+
+  // Colors list (button and bg share same colors)
+  const buttonColors = [
+    '#000000', '#FFFFFF', '#FFC0CB', '#FF0000', '#800000', '#FFA500', '#FFFF00',
+    '#808000', '#008000', '#00FF00', '#008080', '#00FFFF', '#000080', '#0000FF',
+    '#800080', '#FF00FF', '#C0C0C0', '#808080', '#F5F5DC', '#D2B48C', '#A52A2A',
+    '#DEB887', '#5F9EA0', '#7FFF00', '#D2691E', '#FF7F50', '#6495ED', '#DC143C',
+    '#00CED1', '#9400D3', '#FF1493', '#00BFFF', '#696969', '#1E90FF', '#B22222',
+    '#FFFAF0', '#228B22', '#FF00FF', '#DCDCDC', '#F8F8FF', '#FFD700', '#DAA520',
+    '#808080', '#008000', '#ADFF2F', '#F0FFF0', '#FF69B4', '#CD5C5C', '#4B0082',
+    '#7CFC00', '#FFFACD', '#ADD8E6', '#F08080', '#E0FFFF'
+  ];
+
+  // Price logic: Black & White free, Pink (#FFC0CB) costs 10, then +10 for each color after
+  function getButtonColorPrice(index) {
+    if(index === 0 || index === 1) return 0;
+    if(buttonColors[index] === '#FFC0CB') return 10;
+    return 10 + (index - 2) * 10;
+  }
+
+  // Background colors: same prices + resets price (0 to 2 resets max)
+  const bgColors = buttonColors.map((color, idx) => ({
+    color,
+    pointsPrice: getButtonColorPrice(idx),
+    resetsPrice: idx <= 1 ? 0 : Math.min(2, Math.floor((idx - 2) / 20)),
+  }));
+
+  // DOM Elements
+  const timesClickedSpan = document.getElementById('timesClicked');
+  const resetsMadeSpan = document.getElementById('resetsMade');
+  const pointsSpan = document.getElementById('points');
+  const hardResetsSpan = document.getElementById('hardResets');
+
+  const clickBtn = document.getElementById('clickBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const hardResetBtn = document.getElementById('hardResetBtn');
+  const secretBtn = document.getElementById('secretBtn');
+
+  const shopOverlay = document.getElementById('shopOverlay');
+  const bgShopOverlay = document.getElementById('bgShopOverlay');
+  const advancementsOverlay = document.getElementById('advancementsOverlay');
+
+  const buttonColorsGrid = document.getElementById('buttonColorsGrid');
+  const bgColorsGrid = document.getElementById('bgColorsGrid');
+
+  const openShopBtn = document.getElementById('openShopBtn');
+  const openBgShopBtn = document.getElementById('openBgShopBtn');
+  const openAdvancementsBtn = document.getElementById('openAdvancementsBtn');
+  const userResetBtn = document.getElementById('userResetBtn');
+
+  const advancementsList = document.getElementById('advancementsList');
+
+  // Helper to get contrast color (black or white)
+  function getContrastYIQ(hexcolor){
+    hexcolor = hexcolor.replace('#', '');
+    const r = parseInt(hexcolor.substr(0,2),16);
+    const g = parseInt(hexcolor.substr(2,2),16);
+    const b = parseInt(hexcolor.substr(4,2),16);
+    const yiq = ((r*299)+(g*587)+(b*114))/1000;
+    return (yiq >= 128) ? '#000' : '#fff';
+  }
+
+  // Save all progress to localStorage
+  function saveState(){
+    localStorage.setItem('timesClicked', timesClicked);
+    localStorage.setItem('resetsMade', resetsMade);
+    localStorage.setItem('points', points);
+    localStorage.setItem('hardResets', hardResets);
+    localStorage.setItem('secretClicks', secretClicks);
+    localStorage.setItem('boughtButtonColors', JSON.stringify(boughtButtonColors));
+    localStorage.setItem('boughtBgColors', JSON.stringify(boughtBgColors));
+    localStorage.setItem('currentButtonColor', currentButtonColor);
+    localStorage.setItem('currentBgColor', currentBgColor);
+    localStorage.setItem('achievements', JSON.stringify(achievements));
+  }
+
+  // Update scoreboard UI
+  function updateScoreboard(){
+    timesClickedSpan.textContent = timesClicked;
+    resetsMadeSpan.textContent = resetsMade;
+    pointsSpan.textContent = points;
+    hardResetsSpan.textContent = hardResets;
+    secretBtn.style.display = (points === 1000) ? 'block' : 'none';
+  }
+
+  // Update click button colors
+  function updateClickButtonColors(){
+    clickBtn.style.backgroundColor = currentButtonColor;
+    clickBtn.style.color = getContrastYIQ(currentButtonColor);
+    document.body.style.backgroundColor = currentBgColor;
+  }
+
+  // Populate button colors shop
+  function populateButtonColorsShop(){
+    buttonColorsGrid.innerHTML = '';
+    buttonColors.forEach((color, i) => {
+      const item = document.createElement('div');
+      item.classList.add('colorItem');
+
+      // Color name text above
+      const colorName = document.createElement('div');
+      colorName.className = 'colorText';
+      colorName.textContent = color.toUpperCase();
+      colorName.style.color = getContrastYIQ(color);
+      item.appendChild(colorName);
+
+      // Color square
+      const square = document.createElement('div');
+      square.className = 'colorSquare';
+      square.style.backgroundColor = color;
+
+      if (boughtButtonColors.includes(color)) {
+        square.classList.remove('locked');
+        // Mark current selected border
+        if(currentButtonColor === color){
+          square.style.borderColor = '#28a745';
+          square.style.boxShadow = '0 0 15px #28a745';
+        }
+        // Bought checkmark
+        const boughtTag = document.createElement('div');
+        boughtTag.className = 'boughtTag';
+        boughtTag.textContent = '✓';
+        square.appendChild(boughtTag);
+      } else {
+        square.classList.add('locked');
+        // Show price
+        const priceTag = document.createElement('div');
+        priceTag.className = 'priceTag';
+        priceTag.textContent = getButtonColorPrice(i) + ' pts';
+        square.appendChild(priceTag);
+      }
+
+      // Click handler for buying/selecting
+      square.addEventListener('click', () => {
+        if(boughtButtonColors.includes(color)){
+          currentButtonColor = color;
+          updateClickButtonColors();
+          saveState();
+          populateButtonColorsShop();
+          populateBackgroundColorsShop();
+          checkAchievements();
+          populateAdvancements();
+        } else {
+          const price = getButtonColorPrice(i);
+          if(points >= price){
+            points -= price;
+            boughtButtonColors.push(color);
+            currentButtonColor = color;
+            updateScoreboard();
+            updateClickButtonColors();
+            saveState();
+            populateButtonColorsShop();
+            populateBackgroundColorsShop();
+            checkAchievements();
+            populateAdvancements();
+          } else {
+            alert('Not enough points to buy this color!');
+          }
+        }
+      });
+
+      item.appendChild(square);
+      buttonColorsGrid.appendChild(item);
+    });
+  }
+
+  // Populate background colors shop
+  function populateBackgroundColorsShop(){
+    bgColorsGrid.innerHTML = '';
+    bgColors.forEach(({color, pointsPrice, resetsPrice}, i) => {
+      const item = document.createElement('div');
+      item.classList.add('colorItem');
+
+      // Color name text above
+      const colorName = document.createElement('div');
+      colorName.className = 'colorText';
+      colorName.textContent = color.toUpperCase();
+      colorName.style.color = getContrastYIQ(color);
+      item.appendChild(colorName);
+
+      // Color square
+      const square = document.createElement('div');
+      square.className = 'colorSquare';
+      square.style.backgroundColor = color;
+
+      const bought = boughtBgColors.includes(color);
+      if(bought){
+        square.classList.remove('locked');
+        if(currentBgColor === color){
+          square.style.borderColor = '#28a745';
+          square.style.boxShadow = '0 0 15px #28a745';
+        }
+        const boughtTag = document.createElement('div');
+        boughtTag.className = 'boughtTag';
+        boughtTag.textContent = '✓';
+        square.appendChild(boughtTag);
+      } else {
+        square.classList.add('locked');
+        // Price includes points + resets check
+        let totalPrice = pointsPrice + resetsPrice * 1000;
+        const priceTag = document.createElement('div');
+        priceTag.className = 'priceTag';
+        priceTag.textContent = totalPrice + ' pts';
+        square.appendChild(priceTag);
+      }
+
+      // Click handler buy/select bg color
+      square.addEventListener('click', () => {
+        if(bought){
+          currentBgColor = color;
+          updateClickButtonColors();
+          saveState();
+          populateBackgroundColorsShop();
+          populateButtonColorsShop();
+          checkAchievements();
+          populateAdvancements();
+        } else {
+          let totalPrice = pointsPrice + resetsPrice * 1000;
+          if(points >= totalPrice){
+            points -= totalPrice;
+            boughtBgColors.push(color);
+            currentBgColor = color;
+            updateScoreboard();
+            updateClickButtonColors();
+            saveState();
+            populateBackgroundColorsShop();
+            populateButtonColorsShop();
+            checkAchievements();
+            populateAdvancements();
+          } else {
+            alert('Not enough points to buy this background color!');
+          }
+        }
+      });
+
+      item.appendChild(square);
+      bgColorsGrid.appendChild(item);
+    });
+  }
+
+  // Achievements definitions
+  const allAchievements = [
+    {id: 'colorfull', name: 'ColorFull', desc: 'Unlock all button colors', check: () => boughtButtonColors.length === buttonColors.length},
+    {id: 'buttoner', name: 'BUTTONER', desc: 'Reach 1000 points', check: () => points >= 1000 || resetsMade >= 1 || hardResets >= 1},
+    {id: 'bgColorFull', name: 'Background Color Full', desc: 'Unlock all background colors', check: () => boughtBgColors.length === bgColors.length},
+    {id: 'secrets', name: 'Secrets', desc: 'Click secret button once', check: () => secretClicks >= 1},
+    {id: 'wowser', name: 'WOWSER', desc: 'Click secret button 3 times', check: () => secretClicks >= 3},
+    {id: 'hundredPercent', name: '100% Completion', desc: 'Unlock all colors (buttons & background), click secret button once, and get all achievements', check: function(){
+      return (
+        boughtButtonColors.length === buttonColors.length &&
+        boughtBgColors.length === bgColors.length &&
+        secretClicks >= 1 &&
+        Object.values(achievements).every(a => a === true)
+      );
+    }},
+  ];
+
+  // Update achievements state
+  function checkAchievements(){
+    let changed = false;
+    allAchievements.forEach(({id, check}) => {
+      const val = check();
+      if(achievements[id] !== val){
+        achievements[id] = val;
+        changed = true;
+      }
+    });
+    if(changed) saveState();
+  }
+
+  // Populate advancements list UI
+  function populateAdvancements(){
+    advancementsList.innerHTML = '';
+    allAchievements.forEach(({id, name, desc}) => {
+      const li = document.createElement('li');
+      li.classList.toggle('locked', !achievements[id]);
+      const checkmark = document.createElement('div');
+      checkmark.className = 'checkmark';
+      checkmark.textContent = achievements[id] ? '✓' : '✗';
+      li.appendChild(checkmark);
+      const title = document.createElement('strong');
+      title.textContent = name;
+      li.appendChild(title);
+      const description = document.createElement('div');
+      description.className = 'desc';
+      description.textContent = desc;
+      li.appendChild(description);
+      advancementsList.appendChild(li);
+    });
+  }
+
+  // Click button handler
+  clickBtn.addEventListener('click', () => {
+    timesClicked++;
+    points++;
+    updateScoreboard();
+    checkAchievements();
+    saveState();
+  });
+
+  // Reset button handler - REQUIRES 5000 POINTS
+  resetBtn.addEventListener('click', () => {
+    if(points < 5000){
+      alert('You need at least 5,000 points to do a Reset!');
+      return;
+    }
+    resetsMade++;
+    timesClicked = 0;
+    points = 0;
+    // Do NOT reset bought colors or current colors on reset
+    updateScoreboard();
+    saveState();
+  });
+
+  // Hard reset button handler - REQUIRES 1,000,000 POINTS
+  hardResetBtn.addEventListener('click', () => {
+    if(points < 1000000){
+      alert('You need at least 1,000,000 points to do a Hard Reset!');
+      return;
+    }
+    if(confirm('Are you sure? This will reset all progress except achievements!')){
+      hardResets++;
+      resetsMade = 0;
+      timesClicked = 0;
+      points = 0;
+      boughtButtonColors = ['#000000', '#FFFFFF'];
+      boughtBgColors = ['#000000', '#FFFFFF'];
+      currentButtonColor = '#007bff';
+      currentBgColor = 'white';
+      updateScoreboard();
+      updateClickButtonColors();
+      populateButtonColorsShop();
+      populateBackgroundColorsShop();
+      checkAchievements();
+      populateAdvancements();
+      saveState();
+    }
+  });
+
+  // Secret button handler
+  secretBtn.addEventListener('click', () => {
+    secretClicks++;
+    points += 2000;
+    updateScoreboard();
+    checkAchievements();
+    saveState();
+    alert('You found the secret! +2000 points!');
+  });
+
+  // Show secret button only when points == 1000
+  function toggleSecretButton(){
+    if(points === 1000){
+      secretBtn.style.display = 'block';
+    } else {
+      secretBtn.style.display = 'none';
+    }
+  }
+
+  // User reset button (clear all progress!)
+  userResetBtn.addEventListener('click', () => {
+    if(confirm('Are you sure you want to reset ALL your progress? This cannot be undone!')){
+      localStorage.clear();
+      // Reload page to reset everything cleanly
+      location.reload();
+    }
+  });
+
+  // Shop open/close handlers
+  openShopBtn.addEventListener('click', () => {
+    populateButtonColorsShop();
+    shopOverlay.style.display = 'flex';
+    shopOverlay.querySelector('.shopPopup').focus();
+  });
+  openBgShopBtn.addEventListener('click', () => {
+    populateBackgroundColorsShop();
+    bgShopOverlay.style.display = 'flex';
+    bgShopOverlay.querySelector('.shopPopup').focus();
+  });
+  openAdvancementsBtn.addEventListener('click', () => {
+    checkAchievements();
+    populateAdvancements();
+    advancementsOverlay.style.display = 'flex';
+    advancementsOverlay.querySelector('.advancementsPopup').focus();
+  });
+
+  // Close shop popups
+  document.querySelectorAll('.closeShopBtn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.closest('#shopOverlay, #bgShopOverlay, #advancementsOverlay').style.display = 'none';
+    });
+  });
+
+  // Init UI on load
+  function init(){
+    updateScoreboard();
+    updateClickButtonColors();
+    populateButtonColorsShop();
+    populateBackgroundColorsShop();
+    checkAchievements();
+    populateAdvancements();
+    toggleSecretButton();
+  }
+
+  // Init call
+  init();
+</script>
+
+</body>
+</html>

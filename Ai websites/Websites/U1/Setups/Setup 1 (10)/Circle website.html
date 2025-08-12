@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Circle Grow & Save</title>
+<style>
+  body {
+    margin: 0; padding: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #eef6fc;
+    font-family: Arial, sans-serif;
+    user-select: none;
+    overflow: hidden;
+  }
+  #circle {
+    width: 20px;
+    height: 20px;
+    background: #0074D9;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: width 0.3s ease, height 0.3s ease;
+  }
+  #bottomButtons {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 15px;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    user-select: none;
+    background-color: #0074D9;
+    color: white;
+    box-shadow: 0 3px 6px rgba(0,116,217,0.5);
+    transition: background-color 0.2s ease;
+  }
+  button:hover:not(:disabled) {
+    background-color: #005fa3;
+  }
+  button:disabled {
+    background-color: gray;
+    cursor: default;
+  }
+  #savesBtn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    background-color: #0074D9;
+    color: white;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 3px 6px rgba(0,116,217,0.5);
+    transition: background-color 0.2s ease;
+  }
+  #savesBtn:hover {
+    background-color: #005fa3;
+  }
+
+  /* Popup Styles */
+  #popupOverlay {
+    position: fixed;
+    top: 0; left: 0; right:0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+  }
+  #popup {
+    background: white;
+    width: 320px;
+    max-height: 400px;
+    border-radius: 8px;
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+  #popup h2 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    font-size: 22px;
+    color: #0074D9;
+    user-select: none;
+  }
+  #saveList {
+    flex-grow: 1;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 8px;
+  }
+  .saveItem {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+    user-select: none;
+  }
+  .saveItem input[type="checkbox"] {
+    cursor: pointer;
+  }
+  .saveName {
+    flex-grow: 1;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+  }
+  .saveName:hover {
+    background: #e0f0ff;
+  }
+  #popupButtons {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+  #popupButtons button {
+    flex: 1;
+    margin: 0 5px;
+    font-weight: bold;
+  }
+  #popupButtons button:first-child {
+    margin-left: 0;
+  }
+  #popupButtons button:last-child {
+    margin-right: 0;
+  }
+</style>
+</head>
+<body>
+
+<button id="savesBtn" aria-haspopup="dialog" aria-controls="popup" aria-expanded="false">SAVES</button>
+
+<div id="popupOverlay" role="dialog" aria-modal="true" aria-labelledby="popupTitle" tabindex="-1">
+  <div id="popup">
+    <h2 id="popupTitle">Your Saves</h2>
+    <div id="saveList" role="list" tabindex="0" aria-label="Saved circles list">
+      <!-- saved items here -->
+    </div>
+    <div id="popupButtons">
+      <button id="loadSaveBtn" disabled>Load Selected</button>
+      <button id="deleteSaveBtn" disabled>Delete Selected</button>
+    </div>
+  </div>
+</div>
+
+<div id="circle" aria-label="Clickable growing circle" role="button" tabindex="0" aria-pressed="false"></div>
+
+<div id="bottomButtons">
+  <button id="saveBtn" disabled>Save</button>
+  <button id="newBtn">New</button>
+</div>
+
+<script>
+  const circle = document.getElementById('circle');
+  const saveBtn = document.getElementById('saveBtn');
+  const newBtn = document.getElementById('newBtn');
+  const savesBtn = document.getElementById('savesBtn');
+  const popupOverlay = document.getElementById('popupOverlay');
+  const saveList = document.getElementById('saveList');
+  const loadSaveBtn = document.getElementById('loadSaveBtn');
+  const deleteSaveBtn = document.getElementById('deleteSaveBtn');
+
+  const MIN_SIZE = 20;
+  const STEP = 15;
+  let size = MIN_SIZE;
+
+  // Show circle with current size
+  function updateCircle() {
+    circle.style.width = size + 'px';
+    circle.style.height = size + 'px';
+    // Enable save button if size bigger than min
+    saveBtn.disabled = size === MIN_SIZE;
+  }
+
+  // Increase size on click
+  function growCircle() {
+    size += STEP;
+    updateCircle();
+  }
+
+  // Save circle with name prompt
+  function saveCircle() {
+    const name = prompt('Enter a name for your save:');
+    if (!name) return;
+
+    const saves = getSaves();
+    saves[name] = size;
+    localStorage.setItem('circleSaves', JSON.stringify(saves));
+    alert(`Saved "${name}" with size ${size}px.`);
+    saveBtn.disabled = true; // prevent immediate resave
+  }
+
+  // Get saves from localStorage
+  function getSaves() {
+    try {
+      return JSON.parse(localStorage.getItem('circleSaves')) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  // Populate popup list
+  function populateSaveList() {
+    saveList.innerHTML = '';
+    const saves = getSaves();
+    const keys = Object.keys(saves).sort();
+
+    if (keys.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.textContent = 'No saves found.';
+      emptyMsg.style.textAlign = 'center';
+      emptyMsg.style.color = '#777';
+      saveList.appendChild(emptyMsg);
+      loadSaveBtn.disabled = true;
+      deleteSaveBtn.disabled = true;
+      return;
+    }
+
+    keys.forEach(name => {
+      const item = document.createElement('div');
+      item.className = 'saveItem';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.setAttribute('aria-label', `Select save ${name}`);
+      checkbox.addEventListener('change', updatePopupButtons);
+
+      const label = document.createElement('div');
+      label.className = 'saveName';
+      label.textContent = name;
+      label.tabIndex = 0;
+      label.setAttribute('role', 'button');
+      label.setAttribute('aria-pressed', 'false');
+
+      label.addEventListener('click', () => {
+        loadSave(name);
+        closePopup();
+      });
+      label.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          loadSave(name);
+          closePopup();
+        }
+      });
+
+      item.appendChild(checkbox);
+      item.appendChild(label);
+      saveList.appendChild(item);
+    });
+
+    loadSaveBtn.disabled = true;
+    deleteSaveBtn.disabled = true;
+  }
+
+  // Update Load/Delete buttons depending on checkbox state
+  function updatePopupButtons() {
+    const checked = [...saveList.querySelectorAll('input[type=checkbox]:checked')];
+    loadSaveBtn.disabled = checked.length !== 1;
+    deleteSaveBtn.disabled = checked.length === 0;
+  }
+
+  // Load a saved circle size by name
+  function loadSave(name) {
+    const saves = getSaves();
+    if (saves[name] !== undefined) {
+      size = saves[name];
+      updateCircle();
+      alert(`Loaded "${name}" with size ${size}px.`);
+    }
+  }
+
+  // Delete selected saves
+  function deleteSelectedSaves() {
+    const checkedBoxes = [...saveList.querySelectorAll('input[type=checkbox]:checked')];
+    if (checkedBoxes.length === 0) return;
+    if (!confirm(`Delete ${checkedBoxes.length} selected save${checkedBoxes.length > 1 ? 's' : ''}? This cannot be undone.`)) return;
+
+    const saves = getSaves();
+    checkedBoxes.forEach(cb => {
+      const saveName = cb.nextSibling.textContent;
+      delete saves[saveName];
+    });
+    localStorage.setItem('circleSaves', JSON.stringify(saves));
+    populateSaveList();
+  }
+
+  // Open popup
+  function openPopup() {
+    populateSaveList();
+    popupOverlay.style.display = 'flex';
+    savesBtn.setAttribute('aria-expanded', 'true');
+    popupOverlay.focus();
+  }
+  // Close popup
+  function closePopup() {
+    popupOverlay.style.display = 'none';
+    savesBtn.setAttribute('aria-expanded', 'false');
+    savesBtn.focus();
+  }
+
+  // Reset circle size to min
+  function newCircle() {
+    size = MIN_SIZE;
+    updateCircle();
+  }
+
+  // Event listeners
+  circle.addEventListener('click', () => {
+    growCircle();
+  });
+  circle.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      growCircle();
+    }
+  });
+
+  saveBtn.addEventListener('click', () => {
+    saveCircle();
+  });
+
+  newBtn.addEventListener('click', () => {
+    newCircle();
+  });
+
+  savesBtn.addEventListener('click', () => {
+    openPopup();
+  });
+
+  popupOverlay.addEventListener('click', e => {
+    if (e.target === popupOverlay) closePopup();
+  });
+
+  loadSaveBtn.addEventListener('click', () => {
+    const checked = [...saveList.querySelectorAll('input[type=checkbox]:checked')];
+    if (checked.length === 1) {
+      const saveName = checked[0].nextSibling.textContent;
+      loadSave(saveName);
+      closePopup();
+    }
+  });
+
+  deleteSaveBtn.addEventListener('click', () => {
+    deleteSelectedSaves();
+  });
+
+  // Initialize circle on page load
+  updateCircle();
+</script>
+
+</body>
+</html>

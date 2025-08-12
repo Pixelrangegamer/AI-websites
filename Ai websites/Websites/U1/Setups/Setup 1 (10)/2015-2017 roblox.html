@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fake Roblox Sign Up</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+  }
+  /* Sign Up Page */
+  #signupPage {
+    max-width: 400px;
+    margin: 80px auto;
+    background: white;
+    padding: 25px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    border-radius: 6px;
+  }
+  #signupPage h1 {
+    text-align: center;
+    color: #cc0000; /* Roblox red */
+    margin-bottom: 20px;
+    font-weight: bold;
+  }
+  label {
+    display: block;
+    margin: 12px 0 6px;
+    font-weight: bold;
+    color: #333;
+  }
+  input[type="text"],
+  input[type="password"],
+  select {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  button {
+    margin-top: 20px;
+    background-color: #cc0000;
+    border: none;
+    color: white;
+    font-size: 18px;
+    padding: 12px;
+    width: 100%;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  button:hover {
+    background-color: #aa0000;
+  }
+  .error {
+    color: red;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+
+  /* Fake Roblox Home Page */
+  #homePage {
+    display: none;
+    height: 100vh;
+    background: #f9f9f9;
+    position: relative;
+  }
+  header {
+    background: #cc0000;
+    color: white;
+    padding: 10px 20px;
+    font-weight: bold;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #homePage nav {
+    background: #eee;
+    padding: 10px 20px;
+    font-weight: bold;
+  }
+  #homePage nav a {
+    margin-right: 15px;
+    color: #cc0000;
+    text-decoration: none;
+  }
+  #homePage nav a:hover {
+    text-decoration: underline;
+  }
+  #welcomeMsg {
+    margin: 30px 20px;
+    font-size: 20px;
+  }
+  #gamesSection {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 20px;
+    gap: 20px;
+    justify-content: center;
+  }
+  .gameCard {
+    background: white;
+    width: 180px;
+    border-radius: 6px;
+    box-shadow: 0 0 8px rgba(0,0,0,0.1);
+    overflow: hidden;
+    cursor: pointer;
+    transition: box-shadow 0.3s ease;
+  }
+  .gameCard:hover {
+    box-shadow: 0 0 12px rgba(0,0,0,0.2);
+  }
+  .gameThumb {
+    height: 100px;
+    background: #ddd;
+  }
+  .gameTitle {
+    padding: 10px;
+    font-weight: bold;
+    text-align: center;
+    color: #333;
+  }
+  footer {
+    text-align: center;
+    padding: 15px;
+    font-size: 14px;
+    color: #999;
+    background: #eee;
+    position: fixed;
+    width: 100%;
+    bottom: 0;
+  }
+
+  /* Delete Account Button */
+  #deleteAccountBtn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background-color: #cc0000;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    font-weight: bold;
+    font-size: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    transition: background-color 0.3s ease;
+    user-select: none;
+  }
+  #deleteAccountBtn:hover {
+    background-color: #aa0000;
+  }
+</style>
+</head>
+<body>
+
+<div id="signupPage">
+  <h1>ROBLOX Sign Up</h1>
+  <form id="signupForm" autocomplete="off">
+    <label for="username">Username</label>
+    <input type="text" id="username" required placeholder="Enter username" />
+    
+    <label for="password">Password</label>
+    <input type="password" id="password" required placeholder="Enter password" />
+    
+    <label for="dob">Date of Birth</label>
+    <input type="text" id="dob" required placeholder="MM/DD/YYYY" />
+    
+    <label for="gender">Gender</label>
+    <select id="gender" required>
+      <option value="">Select gender</option>
+      <option value="Male">Male</option>
+      <option value="Female">Female</option>
+      <option value="Other">Other</option>
+      <option value="Prefer not to say">Prefer not to say</option>
+    </select>
+    
+    <button type="submit">Sign Up</button>
+    <div id="errorMsg" class="error"></div>
+  </form>
+</div>
+
+<div id="homePage">
+  <header>
+    <div>ROBLOX</div>
+    <div id="userWelcome" style="font-weight: normal; font-size:16px;"></div>
+  </header>
+  <nav>
+    <a href="#">Games</a>
+    <a href="#">Catalog</a>
+    <a href="#">Develop</a>
+    <a href="#">Robux</a>
+  </nav>
+  <div id="welcomeMsg"></div>
+  <div id="gamesSection">
+    <!-- Fake games -->
+  </div>
+  <footer>© 2015 Roblox Corporation. All rights reserved.</footer>
+  <button id="deleteAccountBtn" title="Delete your account">Delete Account</button>
+</div>
+
+<script>
+  const signupForm = document.getElementById('signupForm');
+  const errorMsg = document.getElementById('errorMsg');
+  const signupPage = document.getElementById('signupPage');
+  const homePage = document.getElementById('homePage');
+  const userWelcome = document.getElementById('userWelcome');
+  const welcomeMsg = document.getElementById('welcomeMsg');
+  const gamesSection = document.getElementById('gamesSection');
+  const deleteBtn = document.getElementById('deleteAccountBtn');
+
+  // Some fake game data
+  const fakeGames = [
+    {title:"Natural Disaster Survival", thumbColor:"#d35400"},
+    {title:"Work at a Pizza Place", thumbColor:"#2980b9"},
+    {title:"Murder Mystery 2", thumbColor:"#27ae60"},
+    {title:"Jailbreak", thumbColor:"#8e44ad"},
+    {title:"Adopt Me!", thumbColor:"#e67e22"},
+    {title:"Phantom Forces", thumbColor:"#2c3e50"},
+    {title:"Tower of Hell", thumbColor:"#c0392b"},
+    {title:"Vehicle Simulator", thumbColor:"#16a085"},
+    {title:"Super Bomb Survival", thumbColor:"#f39c12"},
+    {title:"MeepCity", thumbColor:"#34495e"},
+  ];
+
+  function createGameCards() {
+    gamesSection.innerHTML = ''; // clear previous
+    fakeGames.forEach(game => {
+      const card = document.createElement('div');
+      card.className = 'gameCard';
+      card.title = game.title;
+      card.tabIndex = 0;
+
+      const thumb = document.createElement('div');
+      thumb.className = 'gameThumb';
+      thumb.style.background = game.thumbColor;
+
+      const title = document.createElement('div');
+      title.className = 'gameTitle';
+      title.textContent = game.title;
+
+      card.appendChild(thumb);
+      card.appendChild(title);
+      gamesSection.appendChild(card);
+    });
+  }
+
+  signupForm.addEventListener('submit', e => {
+    e.preventDefault();
+    errorMsg.textContent = '';
+
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const dob = document.getElementById('dob').value.trim();
+    const gender = document.getElementById('gender').value;
+
+    // Simple validation
+    if(username.length < 3) {
+      errorMsg.textContent = 'Username must be at least 3 characters.';
+      return;
+    }
+    if(password.length < 6) {
+      errorMsg.textContent = 'Password must be at least 6 characters.';
+      return;
+    }
+    // Basic dob format check (MM/DD/YYYY)
+    if(!/^\d{2}\/\d{2}\/\d{4}$/.test(dob)) {
+      errorMsg.textContent = 'Date of Birth must be in MM/DD/YYYY format.';
+      return;
+    }
+    if(gender === '') {
+      errorMsg.textContent = 'Please select your gender.';
+      return;
+    }
+
+    // Show home page with username
+    signupPage.style.display = 'none';
+    homePage.style.display = 'flex';
+    homePage.style.flexDirection = 'column';
+
+    userWelcome.textContent = 'Welcome, ' + username;
+    welcomeMsg.textContent = `Hello, ${username}! Check out these popular games.`;
+
+    createGameCards();
+  });
+
+  deleteBtn.addEventListener('click', () => {
+    if(confirm('Are you sure you want to delete your account? This will log you out.')) {
+      // Clear inputs
+      signupForm.reset();
+      errorMsg.textContent = '';
+
+      // Clear home page content
+      userWelcome.textContent = '';
+      welcomeMsg.textContent = '';
+      gamesSection.innerHTML = '';
+
+      // Show sign up page, hide home
+      homePage.style.display = 'none';
+      signupPage.style.display = 'block';
+    }
+  });
+</script>
+
+</body>
+</html>

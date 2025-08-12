@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Glitter Trail - Real Sparkle</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden;
+    height: 100vh;
+    background: white;
+    cursor: crosshair;
+    user-select: none;
+    font-family: Arial, sans-serif;
+  }
+  #trailContainer {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 9999;
+  }
+  .glitter {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: glitterFade 0.6s forwards;
+    will-change: transform, opacity;
+  }
+  .glitter.dot {
+    width: 4px;
+    height: 4px;
+    box-shadow:
+      0 0 6px 2px currentColor,
+      inset 0 0 3px 1.5px white;
+    animation: glitterTwinkle 0.6s forwards;
+  }
+  .glitter.star {
+    width: 12px;
+    height: 12px;
+    background: transparent;
+    clip-path: polygon(
+      50% 0%, 61% 35%, 98% 35%, 
+      68% 57%, 79% 91%, 50% 70%, 
+      21% 91%, 32% 57%, 2% 35%, 39% 35%
+    );
+    filter: drop-shadow(0 0 8px currentColor);
+    animation: glitterStarTwinkle 0.6s forwards;
+  }
+
+  @keyframes glitterFade {
+    0% { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(0) translateY(-8px); }
+  }
+  @keyframes glitterTwinkle {
+    0% { filter: brightness(1) drop-shadow(0 0 6px currentColor); transform: scale(1); }
+    50% { filter: brightness(1.7) drop-shadow(0 0 10px currentColor); transform: scale(1.3); }
+    100% { filter: brightness(0.8) drop-shadow(0 0 5px currentColor); transform: scale(0.8); }
+  }
+  @keyframes glitterStarTwinkle {
+    0% { filter: brightness(1) drop-shadow(0 0 12px currentColor); transform: scale(1) rotate(0deg); }
+    50% { filter: brightness(1.8) drop-shadow(0 0 16px currentColor); transform: scale(1.4) rotate(15deg); }
+    100% { filter: brightness(0.7) drop-shadow(0 0 8px currentColor); transform: scale(0) rotate(30deg); }
+  }
+
+  #colorBtn {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #333;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 25px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1.1em;
+    box-shadow: 0 0 8px #00000088;
+    z-index: 10000;
+  }
+  #colorPopup {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    padding: 20px;
+    display: none;
+    max-width: 90vw;
+    max-height: 70vh;
+    overflow-y: auto;
+    z-index: 11000;
+  }
+  #colorPopup h2 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-weight: 700;
+    font-size: 1.3em;
+  }
+  #colorGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(40px,1fr));
+    gap: 10px;
+  }
+  .colorSquare {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 0 5px rgba(0,0,0,0.2);
+    border: 2px solid transparent;
+    transition: border-color 0.2s ease;
+  }
+  .colorSquare:hover {
+    border-color: #555;
+  }
+  #closePopup {
+    margin-top: 15px;
+    padding: 8px 16px;
+    border: none;
+    background: #333;
+    color: white;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1em;
+  }
+</style>
+</head>
+<body>
+
+<div id="trailContainer"></div>
+<button id="colorBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="colorPopup">Colors</button>
+
+<div id="colorPopup" role="dialog" aria-modal="true" aria-labelledby="popupTitle" tabindex="-1">
+  <h2 id="popupTitle">Choose a Color</h2>
+  <div id="colorGrid"></div>
+  <button id="closePopup">Close</button>
+</div>
+
+<script>
+  const trailContainer = document.getElementById('trailContainer');
+  const colorBtn = document.getElementById('colorBtn');
+  const colorPopup = document.getElementById('colorPopup');
+  const colorGrid = document.getElementById('colorGrid');
+  const closePopup = document.getElementById('closePopup');
+
+  const colors = [
+    "#000000", "#FFFFFF", "#FFC0CB", "#FF0000", "#800000", "#FFA500", "#FFFF00",
+    "#808000", "#008000", "#00FF00", "#008080", "#00FFFF", "#000080", "#0000FF",
+    "#800080", "#FF00FF", "#C0C0C0", "#808080", "#F5F5DC", "#D2B48C", "#A52A2A",
+    "#DEB887", "#5F9EA0", "#7FFF00", "#D2691E", "#FF7F50", "#6495ED", "#DC143C",
+    "#00CED1", "#9400D3", "#FF1493", "#00BFFF", "#696969", "#1E90FF", "#B22222",
+    "#FFFAF0", "#228B22", "#FF00FF", "#DCDCDC", "#F8F8FF", "#FFD700", "#DAA520",
+    "#808080", "#008000", "#ADFF2F", "#F0FFF0", "#FF69B4", "#CD5C5C", "#4B0082",
+    "#7CFC00", "#FFFACD", "#ADD8E6", "#F08080", "#E0FFFF"
+  ];
+
+  let currentColor = '#000000';
+
+  colors.forEach(color => {
+    const square = document.createElement('div');
+    square.className = 'colorSquare';
+    square.style.backgroundColor = color;
+    square.title = color;
+    square.setAttribute('tabindex', '0');
+    square.addEventListener('click', () => {
+      currentColor = color;
+      closePopupFunc();
+    });
+    square.addEventListener('keydown', e => {
+      if(e.key === 'Enter' || e.key === ' ') {
+        currentColor = color;
+        closePopupFunc();
+      }
+    });
+    colorGrid.appendChild(square);
+  });
+
+  function randomRange(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function createGlitter(x, y) {
+    // Create 4 dots and 1 star per mouse move
+    for(let i=0; i<4; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'glitter dot';
+      dot.style.left = (x + randomRange(-6, 6)) + 'px';
+      dot.style.top = (y + randomRange(-6, 6)) + 'px';
+      dot.style.color = currentColor;
+      dot.style.width = dot.style.height = (randomRange(3,6)).toFixed(2) + 'px';
+      dot.style.animationDelay = (Math.random()*0.3) + 's';
+      trailContainer.appendChild(dot);
+      dot.addEventListener('animationend', () => dot.remove());
+    }
+    // Star sparkle
+    if(Math.random() < 0.4) {
+      const star = document.createElement('div');
+      star.className = 'glitter star';
+      star.style.left = (x + randomRange(-10, 10)) + 'px';
+      star.style.top = (y + randomRange(-10, 10)) + 'px';
+      star.style.color = currentColor;
+      star.style.width = star.style.height = (randomRange(8, 14)).toFixed(2) + 'px';
+      star.style.animationDelay = (Math.random()*0.3) + 's';
+      trailContainer.appendChild(star);
+      star.addEventListener('animationend', () => star.remove());
+    }
+  }
+
+  window.addEventListener('mousemove', e => {
+    createGlitter(e.clientX, e.clientY);
+  });
+
+  function openPopup() {
+    colorPopup.style.display = 'block';
+    colorBtn.setAttribute('aria-expanded', 'true');
+    const firstSquare = colorGrid.querySelector('.colorSquare');
+    if (firstSquare) firstSquare.focus();
+  }
+  function closePopupFunc() {
+    colorPopup.style.display = 'none';
+    colorBtn.setAttribute('aria-expanded', 'false');
+    colorBtn.focus();
+  }
+
+  colorBtn.addEventListener('click', () => {
+    if (colorPopup.style.display === 'block') {
+      closePopupFunc();
+    } else {
+      openPopup();
+    }
+  });
+
+  closePopup.addEventListener('click', closePopupFunc);
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && colorPopup.style.display === 'block') {
+      closePopupFunc();
+    }
+  });
+</script>
+
+</body>
+</html>

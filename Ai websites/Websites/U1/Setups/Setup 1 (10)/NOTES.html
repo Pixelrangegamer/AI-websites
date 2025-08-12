@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Notes</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0; padding: 60px 20px 100px;
+    background: #f5faff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  h1 {
+    margin-bottom: 20px;
+    color: #0074D9;
+    user-select: none;
+  }
+  #notesContainer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    max-width: 1100px;
+    width: 100%;
+  }
+  .note {
+    background: white;
+    border: 1px solid #0074D9;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,116,217,0.2);
+    width: 180px;
+    min-height: 160px;
+    padding: 10px 10px 40px 10px;
+    box-sizing: border-box;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+  }
+  .note-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+    outline: none;
+    cursor: text;
+    min-height: 24px;
+    word-break: break-word;
+  }
+  .note-content {
+    flex-grow: 1;
+    font-size: 14px;
+    white-space: pre-wrap;
+    outline: none;
+    cursor: text;
+    overflow-y: auto;
+  }
+  .download-btn {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: #0074D9;
+    border: none;
+    color: white;
+    font-size: 18px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    user-select: none;
+    line-height: 1;
+  }
+  .download-btn:hover {
+    background: #005fa3;
+  }
+  #addNoteBtn {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0074D9;
+    color: white;
+    border: none;
+    font-size: 28px;
+    font-weight: bold;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgba(0,116,217,0.4);
+    user-select: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #addNoteBtn:hover {
+    background: #005fa3;
+  }
+  #pagination {
+    margin-top: 30px;
+    user-select: none;
+  }
+  .page-btn {
+    background: #0074D9;
+    color: white;
+    border: none;
+    font-size: 16px;
+    padding: 10px 18px;
+    border-radius: 5px;
+    margin: 0 10px;
+    cursor: pointer;
+  }
+  .page-btn:disabled,
+  .page-btn[disabled] {
+    background: gray;
+    cursor: default;
+  }
+  #deleteControls {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+  }
+  #deleteNoteBtn {
+    background: none;
+    border: none;
+    font-size: 28px;
+    color: #cc0000;
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 8px 0 8px;
+    line-height: 1;
+  }
+  #deleteNoteBtn:disabled {
+    color: gray;
+    cursor: default;
+  }
+  #deleteAllBtn {
+    background: #cc0000;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  #deleteAllBtn:disabled {
+    background: gray;
+    cursor: default;
+  }
+  #deleteLabel {
+    font-size: 14px;
+    color: #333;
+    max-width: 160px;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>Notes</h1>
+
+<div id="notesContainer" aria-label="Notes list">
+  <!-- Notes will be inserted here -->
+</div>
+
+<div id="pagination">
+  <button id="prevBtn" class="page-btn" disabled>Prev</button>
+  <button id="nextBtn" class="page-btn" disabled>Next</button>
+</div>
+
+<div id="deleteControls" aria-label="Delete notes controls">
+  <button id="deleteNoteBtn" aria-label="Delete last note on this page" title="Delete last note on this page" disabled>🗑️</button>
+  <button id="deleteAllBtn" aria-label="Delete all notes" title="Delete all notes" disabled>Delete All</button>
+  <div id="deleteLabel" aria-live="polite" aria-atomic="true">Delete last note or all notes</div>
+</div>
+
+<button id="addNoteBtn" aria-label="Add new note">+</button>
+
+<script>
+  const notesPerPage = 10;
+  let notes = [];
+  let currentPage = 1;
+
+  const notesContainer = document.getElementById('notesContainer');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const addNoteBtn = document.getElementById('addNoteBtn');
+  const deleteNoteBtn = document.getElementById('deleteNoteBtn');
+  const deleteAllBtn = document.getElementById('deleteAllBtn');
+  const deleteLabel = document.getElementById('deleteLabel');
+
+  function createNoteElement(note, index) {
+    const noteDiv = document.createElement('div');
+    noteDiv.className = 'note';
+    noteDiv.setAttribute('tabindex', '0');
+    noteDiv.setAttribute('aria-label', 'Note ' + (index + 1));
+
+    // Title
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'note-title';
+    titleDiv.textContent = note.title || 'Untitled';
+    titleDiv.contentEditable = true;
+    titleDiv.spellcheck = false;
+    titleDiv.setAttribute('aria-label', 'Note title');
+    // Update title on input
+    titleDiv.addEventListener('input', () => {
+      notes[index].title = titleDiv.textContent.trim() || 'Untitled';
+      updateDeleteButtons();
+    });
+
+    // Content
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'note-content';
+    contentDiv.textContent = note.content || '';
+    contentDiv.contentEditable = true;
+    contentDiv.spellcheck = false;
+    contentDiv.setAttribute('aria-label', 'Note content');
+    // Update content on input
+    contentDiv.addEventListener('input', () => {
+      notes[index].content = contentDiv.textContent;
+    });
+
+    // Download button
+    const downloadBtn = document.createElement('button');
+    downloadBtn.className = 'download-btn';
+    downloadBtn.setAttribute('aria-label', `Download note ${notes[index].title} as text file`);
+    downloadBtn.innerHTML = '📥';
+    downloadBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      downloadNoteAsTxt(notes[index]);
+    });
+
+    noteDiv.appendChild(titleDiv);
+    noteDiv.appendChild(contentDiv);
+    noteDiv.appendChild(downloadBtn);
+
+    return noteDiv;
+  }
+
+  function renderNotes() {
+    notesContainer.innerHTML = '';
+    const start = (currentPage - 1) * notesPerPage;
+    const end = start + notesPerPage;
+    const pageNotes = notes.slice(start, end);
+
+    pageNotes.forEach((note, i) => {
+      const noteElement = createNoteElement(note, start + i);
+      notesContainer.appendChild(noteElement);
+    });
+
+    // Update pagination buttons
+    prevBtn.disabled = currentPage === 1;
+    nextBtn.disabled = end >= notes.length;
+
+    updateDeleteButtons();
+  }
+
+  function downloadNoteAsTxt(note) {
+    const text = note.content || '';
+    const title = (note.title || 'Untitled').replace(/[\\/:*?"<>|]/g, '_'); // sanitize filename
+    const blob = new Blob([text], {type: 'text/plain'});
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = title + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  addNoteBtn.addEventListener('click', () => {
+    notes.push({title: 'Untitled', content: ''});
+    currentPage = Math.ceil(notes.length / notesPerPage);
+    renderNotes();
+  });
+
+  prevBtn.addEventListener('click', () => {
+    if(currentPage > 1) {
+      currentPage--;
+      renderNotes();
+    }
+  });
+
+  nextBtn.addEventListener('click', () => {
+    if(currentPage < Math.ceil(notes.length / notesPerPage)) {
+      currentPage++;
+      renderNotes();
+    }
+  });
+
+  deleteNoteBtn.addEventListener('click', () => {
+    if(notes.length === 0) return;
+    // Delete last note on current page
+    const start = (currentPage - 1) * notesPerPage;
+    const end = Math.min(start + notesPerPage, notes.length);
+    if(end > start) {
+      // Remove the last note on this page
+      notes.splice(end - 1, 1);
+      // Adjust page if out of bounds
+      const maxPage = Math.max(1, Math.ceil(notes.length / notesPerPage));
+      if(currentPage > maxPage) currentPage = maxPage;
+      renderNotes();
+    }
+  });
+
+  deleteAllBtn.addEventListener('click', () => {
+    if(notes.length === 0) return;
+    if(confirm('Are you sure you want to delete ALL notes? This cannot be undone.')) {
+      notes = [];
+      currentPage = 1;
+      renderNotes();
+    }
+  });
+
+  function updateDeleteButtons() {
+    const hasNotes = notes.length > 0;
+    deleteNoteBtn.disabled = !hasNotes;
+    deleteAllBtn.disabled = !hasNotes;
+    deleteLabel.textContent = hasNotes
+      ? 'Delete last note on this page or delete all notes'
+      : 'No notes to delete';
+  }
+
+  // Initial render
+  renderNotes();
+</script>
+
+</body>
+</html>

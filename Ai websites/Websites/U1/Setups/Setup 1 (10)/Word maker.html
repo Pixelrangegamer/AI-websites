@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Word Maker</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 400px;
+    margin: 40px auto;
+    padding: 20px;
+    text-align: center;
+  }
+  input[type="text"], input[type="number"] {
+    font-size: 18px;
+    padding: 8px;
+    width: 60px;
+    margin: 5px 10px;
+    text-transform: lowercase;
+    text-align: center;
+  }
+  button {
+    font-size: 18px;
+    padding: 10px 20px;
+    margin-top: 20px;
+    cursor: pointer;
+  }
+  #result {
+    margin-top: 30px;
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+  <h1>Word Maker</h1>
+  <label>
+    First letter: <input type="text" id="firstLetter" maxlength="1" />
+  </label>
+  <label>
+    Last letter: <input type="text" id="lastLetter" maxlength="1" />
+  </label>
+  <label>
+    Length: <input type="number" id="wordLength" min="2" max="20" value="5" />
+  </label>
+  <br />
+  <button id="generateBtn">Generate Word</button>
+  <div id="result"></div>
+
+<script>
+  function getRandomLetter() {
+    const letters = 'abcdefghijklmnopqrstuvwxyz';
+    return letters[Math.floor(Math.random() * letters.length)];
+  }
+
+  function generateWord(first, last, length) {
+    // length must be at least 2 to have first and last letters
+    if (length < 2) return null;
+
+    let middleLength = length - 2;
+    let middle = '';
+    for (let i = 0; i < middleLength; i++) {
+      middle += getRandomLetter();
+    }
+
+    return first + middle + last;
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', () => {
+    let first = document.getElementById('firstLetter').value.toLowerCase();
+    let last = document.getElementById('lastLetter').value.toLowerCase();
+    let length = parseInt(document.getElementById('wordLength').value);
+
+    if (!first.match(/^[a-z]$/)) {
+      alert('Please enter a valid single first letter (a-z).');
+      return;
+    }
+    if (!last.match(/^[a-z]$/)) {
+      alert('Please enter a valid single last letter (a-z).');
+      return;
+    }
+    if (isNaN(length) || length < 2 || length > 20) {
+      alert('Please enter a valid word length (2 to 20).');
+      return;
+    }
+
+    const word = generateWord(first, last, length);
+    if (!word) {
+      document.getElementById('result').textContent = 'Cannot generate word.';
+    } else {
+      document.getElementById('result').textContent = word;
+    }
+  });
+</script>
+</body>
+</html>

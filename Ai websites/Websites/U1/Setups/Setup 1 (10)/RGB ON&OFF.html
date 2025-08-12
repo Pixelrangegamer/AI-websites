@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RGB Background Toggle</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    overflow: hidden;
+    background-color: black;
+    transition: background-color 1s linear;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #onBtn, #offBtn {
+    position: fixed;
+    bottom: 20px;
+    padding: 15px 30px;
+    font-weight: bold;
+    font-size: 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    color: white;
+    background: linear-gradient(to right, red, orange, yellow);
+    text-shadow: 1px 1px 2px black;
+  }
+  #onBtn {
+    left: 20px;
+  }
+  #offBtn {
+    right: 20px;
+    background: #444;
+  }
+  #onBtn:hover {
+    filter: brightness(1.2);
+  }
+  #offBtn:hover {
+    filter: brightness(1.2);
+  }
+</style>
+</head>
+<body>
+
+<button id="onBtn">ON</button>
+<button id="offBtn">OFF</button>
+
+<script>
+  const onBtn = document.getElementById('onBtn');
+  const offBtn = document.getElementById('offBtn');
+
+  let animationId = null;
+  let step = 0;
+
+  function rgbFade() {
+    // We'll create a smooth cycling through R,G,B using sine waves
+    // This makes the colors fade smoothly in RGB space
+    // step increases by a small amount each frame
+
+    step += 0.01;
+    if(step > 2 * Math.PI) step -= 2 * Math.PI;
+
+    // Calculate each color channel (0-255)
+    // Using sine waves shifted by 2π/3 for smooth transitions
+
+    const r = Math.floor(127 + 128 * Math.sin(step));
+    const g = Math.floor(127 + 128 * Math.sin(step + 2 * Math.PI / 3));
+    const b = Math.floor(127 + 128 * Math.sin(step + 4 * Math.PI / 3));
+
+    document.body.style.backgroundColor = `rgb(${r},${g},${b})`;
+
+    animationId = requestAnimationFrame(rgbFade);
+  }
+
+  onBtn.addEventListener('click', () => {
+    if(animationId === null) {
+      rgbFade();
+    }
+  });
+
+  offBtn.addEventListener('click', () => {
+    if(animationId !== null) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+    document.body.style.backgroundColor = 'black';
+  });
+</script>
+
+</body>
+</html>

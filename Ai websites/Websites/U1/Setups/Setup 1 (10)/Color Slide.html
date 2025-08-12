@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Color Mixer</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 400px;
+    margin: 50px auto;
+    padding: 20px;
+    text-align: center;
+    background: #f7f7f7;
+  }
+  h1 {
+    margin-bottom: 30px;
+  }
+  .slider-container {
+    margin: 15px 0;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+  input[type=range] {
+    width: 100%;
+  }
+  #colorPreview {
+    width: 150px;
+    height: 150px;
+    margin: 30px auto 20px;
+    border-radius: 12px;
+    border: 2px solid #ccc;
+    background-color: rgb(0,0,0);
+  }
+  .code-display {
+    font-size: 20px;
+    margin: 10px 0;
+  }
+  button.copy-btn {
+    background-color: #0074D9;
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    margin: 5px 10px;
+    font-size: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.3s ease;
+  }
+  button.copy-btn:hover {
+    background-color: #005fa3;
+  }
+  #message {
+    margin-top: 12px;
+    font-size: 14px;
+    color: green;
+    height: 18px;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>Color Mixer</h1>
+
+<div class="slider-container">
+  <label for="redRange">Red: <span id="redVal">0</span></label>
+  <input type="range" id="redRange" min="0" max="255" value="0" />
+</div>
+<div class="slider-container">
+  <label for="greenRange">Green: <span id="greenVal">0</span></label>
+  <input type="range" id="greenRange" min="0" max="255" value="0" />
+</div>
+<div class="slider-container">
+  <label for="blueRange">Blue: <span id="blueVal">0</span></label>
+  <input type="range" id="blueRange" min="0" max="255" value="0" />
+</div>
+
+<div id="colorPreview"></div>
+
+<div class="code-display">
+  RGB: <span id="rgbCode">rgb(0, 0, 0)</span>
+</div>
+<div class="code-display">
+  HEX: <span id="hexCode">#000000</span>
+</div>
+
+<button class="copy-btn" id="copyRgbBtn" aria-label="Copy RGB code">Copy RGB</button>
+<button class="copy-btn" id="copyHexBtn" aria-label="Copy Hex code">Copy Hex</button>
+
+<div id="message" aria-live="polite"></div>
+
+<script>
+  const redRange = document.getElementById('redRange');
+  const greenRange = document.getElementById('greenRange');
+  const blueRange = document.getElementById('blueRange');
+  const redVal = document.getElementById('redVal');
+  const greenVal = document.getElementById('greenVal');
+  const blueVal = document.getElementById('blueVal');
+  const colorPreview = document.getElementById('colorPreview');
+  const rgbCode = document.getElementById('rgbCode');
+  const hexCode = document.getElementById('hexCode');
+  const copyRgbBtn = document.getElementById('copyRgbBtn');
+  const copyHexBtn = document.getElementById('copyHexBtn');
+  const message = document.getElementById('message');
+
+  function componentToHex(c) {
+    const hex = c.toString(16);
+    return hex.length === 1 ? '0' + hex : hex;
+  }
+
+  function updateColor() {
+    const r = parseInt(redRange.value);
+    const g = parseInt(greenRange.value);
+    const b = parseInt(blueRange.value);
+
+    redVal.textContent = r;
+    greenVal.textContent = g;
+    blueVal.textContent = b;
+
+    const rgbString = `rgb(${r}, ${g}, ${b})`;
+    const hexString = `#${componentToHex(r)}${componentToHex(g)}${componentToHex(b)}`;
+
+    colorPreview.style.backgroundColor = rgbString;
+    rgbCode.textContent = rgbString;
+    hexCode.textContent = hexString;
+
+    message.textContent = '';
+  }
+
+  function copyText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      message.textContent = `"${text}" copied!`;
+      setTimeout(() => {
+        message.textContent = '';
+      }, 1500);
+    }).catch(() => {
+      message.textContent = 'Copy failed.';
+    });
+  }
+
+  redRange.addEventListener('input', updateColor);
+  greenRange.addEventListener('input', updateColor);
+  blueRange.addEventListener('input', updateColor);
+
+  copyRgbBtn.addEventListener('click', () => copyText(rgbCode.textContent));
+  copyHexBtn.addEventListener('click', () => copyText(hexCode.textContent));
+
+  // Initialize on load
+  updateColor();
+</script>
+
+</body>
+</html>
